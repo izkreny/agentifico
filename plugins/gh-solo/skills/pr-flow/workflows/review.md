@@ -341,7 +341,7 @@ The caps on the loops are *The caps* in `references/review-protocol.md`: land ev
 
 ## Stop at the owner
 
-Open with the verdict line: `✅ ALL PASS` when the reviewer found nothing and the conventions were clean, `⚠️ PASSED WITH FINDINGS - {count} posted, {count} fixed locally` otherwise.
+Open with the verdict line: `✅ ALL PASS` when the reviewer found nothing and the conventions were clean, `⚠️ PASSED WITH FINDINGS - {count} posted, {count} fixed locally` otherwise. Where `build` dropped a finding on the plan file, the line adds `, {count} not posted on the plan file`, and the round is never `✅`.
 
 Then the round report: the model the round asked the spawn for, which is the model that ran unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, the finding count by severity and axis, which ids were fixed and by which commit subject, which are waiting on the owner and why, which the re-review held for the push rather than threaded, which findings `build` did not post because they sit on the plan file, which commits no pass read because nothing in their range claims an id, what it would not certify as closed, which `## Verification` gates were re-run, and that **every commit is local and unpushed**.
 
