@@ -39,4 +39,4 @@ None.
 
 ## Settled
 
-None yet.
+- RF2: does AC1 bind the sweep branch? No. The owner settled it in the session: the sweep keeps the trunk form, because its version is measured from the trunk and can sit below its parent's in a patch release. AC1 on #304 now says so.
