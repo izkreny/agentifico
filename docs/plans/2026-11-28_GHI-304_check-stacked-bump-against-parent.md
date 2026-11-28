@@ -40,3 +40,4 @@ None.
 ## Settled
 
 - RF2: does AC1 bind the sweep branch? No. The owner settled it in the session: the sweep keeps the trunk form, because its version is measured from the trunk and can sit below its parent's in a patch release. AC1 on #304 now says so.
+- RF1: should the script refuse a parent bump that was never pushed? No. The owner settled it in the session: every guard built on the local parent branch left a false pass once that branch was deleted, reset or amended, so the gate states the precondition that the parent's bump is pushed first, and the script stays as it was.

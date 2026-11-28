@@ -126,18 +126,6 @@ skill 1.0.1 'body, on the upper branch'
 fgit commit -qam 'change it on the upper branch without moving the version'
 STACK_UPPER="$(fgit rev-parse HEAD)"
 
-# The gate reads the parent through its remote-tracking ref. One ref stands where the
-# lower branch's bump was never pushed, the other level with the lower branch.
-fgit update-ref refs/remotes/origin/stack-lower "$ADDED"
-fgit update-ref refs/remotes/mirror/stack-lower stack-lower
-
-# A review fix then lands on the lower branch and stays local. The upper branch does not
-# contain it, so it never enters the upper branch's range and must not be refused.
-fgit checkout -q stack-lower
-echo 'a held review fix' > "$SYNTH/skills/thing/notes.md"
-fgit add .
-fgit commit -qm 'a review fix on the lower branch, held unpushed'
-
 fgit checkout -q main
 
 # A second package, carrying a file beside its manifest, so the manifest can be deleted
@@ -181,8 +169,6 @@ expect 1 "$SYNTH" "$SHORTENED" 'a version rewritten with one dotted part fewer' 
 expect 1 "$SYNTH" "$ORPHANED" 'a manifest deleted while its package survives' 'carries no skills/other/SKILL.md'
 expect 1 "$SYNTH" "$UNMANIFESTED" 'a live directory that carries no manifest' 'carries no skills/legacy/SKILL.md'
 expect 1 "$SYNTH" "stack-lower...$STACK_UPPER" 'an upper stack branch against its parent, the version standing still' 'stayed at 1.0.1'
-expect 1 "$SYNTH" "mirror/stack-lower...$STACK_UPPER" 'an upper stack branch against its pushed parent, which holds a later local commit' 'stayed at 1.0.1'
-expect 2 "$SYNTH" "origin/stack-lower...$STACK_UPPER" 'an upper stack branch whose parent bump is unpushed' 'push stack-lower'
 
 echo 'must stay quiet:'
 expect 0 "$HERE" 91933a2 'a real commit touching no package'

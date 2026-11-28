@@ -25,11 +25,7 @@ type - `feat` a minor, `fix` a patch - and that is prose for a reader, since one
 branch can carry several types and the trunk's type does not exist until the
 pull request has a title.
 
-A three-dot range whose base is a remote-tracking ref is refused while the head
-contains commits of the local branch of that name that the remote lacks, since those
-commits would sit inside the range.
-
-Exit status: 0 clean, 1 problems found, 2 usage or git error, or an unpushed base.
+Exit status: 0 clean, 1 problems found, 2 usage or git error.
 """
 
 from __future__ import annotations
@@ -65,34 +61,10 @@ def git_show(rev: str, path: str) -> str | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
-def refuse_unpushed(base: str, head: str) -> None:
-    """Refuse a remote-tracking base when head contains local parent commits it lacks.
-
-    The range counts from the merge base with the remote ref, so a parent's bump that
-    was never pushed sits inside the range and satisfies the branch stacked on it. A
-    local parent commit head does not contain never enters the range, so it is no reason
-    to refuse; nor can a parent this clone holds no branch for be checked at all.
-    """
-    remote, _, branch = base.partition("/")
-    if not branch:
-        return
-    if subprocess.run(("git", "show-ref", "--verify", "--quiet", f"refs/remotes/{base}")).returncode:
-        return
-    if subprocess.run(("git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}")).returncode:
-        return
-    fork = git("merge-base", branch, head).strip()
-    if subprocess.run(("git", "merge-base", "--is-ancestor", fork, base)).returncode:
-        raise GitError(
-            f"{head} contains commits of {branch} that {remote} lacks; "
-            f"push {branch} before checking against it"
-        )
-
-
 def split_range(spec: str) -> tuple[str, str]:
     if "..." in spec:
         base, head = spec.split("...", 1)
         head = head or "HEAD"
-        refuse_unpushed(base, head)
         return git("merge-base", base or "HEAD", head).strip(), head
     if ".." in spec:
         base, head = spec.split("..", 1)
