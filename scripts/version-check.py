@@ -25,7 +25,11 @@ type - `feat` a minor, `fix` a patch - and that is prose for a reader, since one
 branch can carry several types and the trunk's type does not exist until the
 pull request has a title.
 
-Exit status: 0 clean, 1 problems found, 2 usage or git error.
+A three-dot range whose base is a remote-tracking ref is refused while the local
+branch of that name holds commits the remote lacks, since those commits would sit
+inside the range.
+
+Exit status: 0 clean, 1 problems found, 2 usage or git error, or an unpushed base.
 """
 
 from __future__ import annotations
@@ -61,10 +65,28 @@ def git_show(rev: str, path: str) -> str | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
+def refuse_unpushed(base: str) -> None:
+    """Refuse a remote-tracking base whose local branch holds commits the remote lacks.
+
+    The range counts from the merge base with the remote ref, so a parent's bump that
+    was never pushed sits inside the range and satisfies the branch stacked on it.
+    """
+    remote, _, branch = base.partition("/")
+    if not branch:
+        return
+    if subprocess.run(("git", "show-ref", "--verify", "--quiet", f"refs/remotes/{base}")).returncode:
+        return
+    if subprocess.run(("git", "show-ref", "--verify", "--quiet", f"refs/heads/{branch}")).returncode:
+        return
+    if git("rev-list", "--max-count=1", f"{base}..{branch}").strip():
+        raise GitError(f"{branch} holds commits {remote} lacks; push {branch} before checking against it")
+
+
 def split_range(spec: str) -> tuple[str, str]:
     if "..." in spec:
         base, head = spec.split("...", 1)
         head = head or "HEAD"
+        refuse_unpushed(base)
         return git("merge-base", base or "HEAD", head).strip(), head
     if ".." in spec:
         base, head = spec.split("..", 1)
