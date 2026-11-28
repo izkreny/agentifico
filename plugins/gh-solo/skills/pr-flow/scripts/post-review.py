@@ -39,6 +39,8 @@ HELD_KEY = "gh_solo_held"
 PASS_MARKER = "::gh-solo-pass::"
 FOLLOWUP_KEY = "gh_solo_held_followup"
 FOLLOWUP_KINDS = ("plan", "result", "verdict")
+# git quotes each side of a `diff --git` line on its own, and a quoted side runs to the first `"` no backslash escapes.
+QUOTED = r'"(?:[^"\\]|\\.)*"'
 
 FINDING_FIELDS = (
     "index",
@@ -178,14 +180,15 @@ def unpushed_paths(text: str, problems: list[str]) -> set[str]:
     saw_header = False
     for line in text.splitlines():
         # `diff --git` is read rather than the `---`/`+++` pair, which a pure rename, a mode-only change and a binary file all lack.
-        match = re.match(r"diff --git a/(.*) b/(.*)$", line)
+        match = re.match(rf"diff --git ({QUOTED}|a/.*) ({QUOTED}|b/.*)$", line)
         if match:
             saw_header = True
-            paths.update(name for name in match.groups() if name)
+            names = (header_path(match.group(1), "a/"), header_path(match.group(2), "b/"))
+            paths.update(name for name in names if name)
             continue
         if line.startswith("--- ") or line.startswith("+++ "):
             saw_header = True
-            name = line[4:].strip()
+            name = unquote(line[4:].strip())
             if name == "/dev/null":
                 continue
             if name.startswith(("a/", "b/")):
@@ -261,12 +264,17 @@ def hunk_lines(diff_text: str, side: str) -> set[int]:
 
 
 def header_path(raw: str, prefix: str) -> str | None:
-    """The path a `---` or `+++` line names, decoded where git quoted it, or None where it lacks its prefix."""
+    """The path a `---` or `+++` line, or one side of a `diff --git` line, names, decoded where git quoted it, or None where it lacks its prefix."""
     # git ends the line with a tab after a path holding a space.
-    raw = raw.rstrip("\t")
-    if raw.startswith('"') and raw.endswith('"'):
-        raw = codecs.escape_decode(raw[1:-1].encode("utf-8"))[0].decode("utf-8", errors="replace")
+    raw = unquote(raw.rstrip("\t"))
     return raw[len(prefix):] if raw.startswith(prefix) else None
+
+
+def unquote(raw: str) -> str:
+    """A path as git wrote it in a header, decoded where git quoted it for holding an unusual character."""
+    if raw.startswith('"') and raw.endswith('"'):
+        return codecs.escape_decode(raw[1:-1].encode("utf-8"))[0].decode("utf-8", errors="replace")
+    return raw
 
 
 def shown_files(diff_text: str) -> tuple[dict[str, str], list[str]]:
