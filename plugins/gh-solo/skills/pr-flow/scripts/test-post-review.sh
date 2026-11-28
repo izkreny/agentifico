@@ -651,6 +651,11 @@ cases = [
      'diff --git a/docs/plain.md "b/docs/\\305\\276.md"\nsimilarity index 100%\n'
      'rename from docs/plain.md\nrename to "docs/\\305\\276.md"\n',
      pr_shows('"a/docs/\\305\\276.md"', '"b/docs/\\305\\276.md"')),
+    # WHY: a bare side that could reach past a `"` would end inside the quoted side, at its ` b/`.
+    ("a pure rename to a quoted name holding \" b/\"", "notes/plan b/ž.md",
+     'diff --git a/notes/x.md "b/notes/plan b/\\305\\276.md"\nsimilarity index 100%\n'
+     'rename from notes/x.md\nrename to "notes/plan b/\\305\\276.md"\n',
+     pr_shows('"a/notes/plan b/\\305\\276.md"', '"b/notes/plan b/\\305\\276.md"')),
     ("a pure rename from a name holding a double quote", 'docs/say "hi".md',
      f'diff --git {QUOTE[0]} b/docs/said.md\nsimilarity index 100%\n'
      'rename from "docs/say \\"hi\\".md"\nrename to docs/said.md\n', pr_shows(*QUOTE)),

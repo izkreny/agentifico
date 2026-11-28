@@ -180,7 +180,8 @@ def unpushed_paths(text: str, problems: list[str]) -> set[str]:
     saw_header = False
     for line in text.splitlines():
         # `diff --git` is read rather than the `---`/`+++` pair, which a pure rename, a mode-only change and a binary file all lack.
-        match = re.match(rf"diff --git ({QUOTED}|a/.*) ({QUOTED}|b/.*)$", line)
+        # WHY: a bare side never holds `"`, since git quotes any name that does, so it cannot end inside a quoted side's ` b/`.
+        match = re.match(rf'diff --git ({QUOTED}|a/[^"]*) ({QUOTED}|b/.*)$', line)
         if match:
             saw_header = True
             names = (header_path(match.group(1), "a/"), header_path(match.group(2), "b/"))
