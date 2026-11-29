@@ -135,6 +135,7 @@ Binary files /dev/null and b/app/models/group.rb differ
 """
 
 
+# WHY: this argument list is built here rather than read from `workflows/review.md`, so a change to either block of `build` arguments there owes this one the same change.
 def run_build(data, disclaimer=None, continue_from=0, name="case", diff=None,
               anchored_at="__auto__", pinned_head="__auto__", head_now="__auto__",
               added_paths="", verdicts_out="__auto__", pr_diff=PR_DIFF, plan_file=PLAN):

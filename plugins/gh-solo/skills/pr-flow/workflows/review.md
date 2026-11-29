@@ -10,7 +10,7 @@ Run a review round on a pull request: check what the tracker needs, spawn the re
 
 `workflows/plan.md`, the `implement` skill and `workflows/ready.md` come before this file. The protocol's step 6 is the owner's, and nothing here can do it, hurry it or simulate it; steps 7 and 8 are `workflows/resolve.md` and `workflows/merge.md`, on the owner's word.
 
-**Before the round, and the protocol's steps 1 to 5, are this file - and they are one turn**, not two: nothing between the spawn and the round report waits for a human, which is what makes the caps in the protocol's steps 3 and 5 load-bearing.
+**Before the round, and the protocol's steps 1 to 5, are this file - and they are one turn**, not two: nothing between the spawn and the round report waits for a human, which is what makes the caps under *The unattended block is bounded only by its caps* in `references/review-protocol.md` load-bearing.
 
 ## Before the round
 
@@ -21,7 +21,7 @@ If a PR number was given, go straight to the preliminaries with that number.
 Otherwise list what is open and unreviewed:
 
 ```bash
-gh pr list --limit 100 --json number,title,headRefName,reviewDecision,isDraft,reviews,changedFiles
+gh pr list --limit 100 --json number,title,headRefName,reviewDecision,isDraft,reviews,changedFiles,body
 ```
 
 `--limit` is explicit because the default is 30 and silently truncates.
@@ -31,6 +31,7 @@ Skip these kinds of PR, and decide every skip *here*, before the confirmation, s
 - **`isDraft` is `true`** - unfinished, per the standing convention in `SKILL.md`, until `workflows/ready.md` ends it.
 - **A round already ran** - its `reviews` array holds a record Review, recognisable by the `via` line reading `round record` or `re-review record`. **Not by the disclaimer line**, which every agent post opens with, the convention-check Review included: a round that stopped after the preliminaries would then look complete forever. **Do not test `reviewDecision` for "already reviewed".** It reports whether the repository's review *requirement* is satisfied, not whether anyone looked, and with no branch protection demanding a review it stays `""` forever, so a `!= null` test skips every unreviewed PR. It stays in the `--json` list for display.
 - **`changedFiles` is `0`** - an empty PR has nothing to review. Skip it and record it as "skipped - empty PR".
+- **The body links no plan under `## Plan overview`** - Step 2's `build` cannot post without the plan's path, so a pass spent on such a PR is thrown away. Skip it and record it as "skipped - no plan linked".
 
 List exactly what survived, then **wait for confirmation**. Name the scope in the question, because "all" is only meaningful next to the list it refers to:
 
@@ -56,7 +57,7 @@ Stop cleanly on no. **The gate only exists on the no-number path**: when the own
 gh pr view <pr-number> --json title,body,headRefName,assignees,isDraft,changedFiles,commits
 ```
 
-If `changedFiles` is `0`, skip and record it as *Scope* does; on a list run that step already dropped these.
+If `changedFiles` is `0`, or the body links no plan under `## Plan overview`, skip and record it as *Scope* does; on a list run that step already dropped these.
 
 #### 2. Recover the issue
 
@@ -157,7 +158,7 @@ gh api "repos/{owner}/{repo}/pulls/<pr-number>/reviews" --input <payload-file>
 
 **It is what charges the pass**: a discard without it leaves the count reading as though the pass never ran. It carries no `comments` array, so it cannot fail on an anchor.
 
-**Every stop that throws a pass away owes this record**, and each of them says so where it stops: the missing findings-file path in this step, the head disagreement, the malformed findings file and the unanchorable finding in Step 2, whether `build` refuses it in item 4 or GitHub does in item 5.
+**Every stop that throws a pass away owes this record**, and each of them says so where it stops: the missing findings-file path in this step, the head disagreement, the malformed findings file and the unanchorable finding in Step 2, whether `build` refuses it in item 4 or GitHub does in item 5, and an argument item 4 cannot fix.
 
 #### While it reads, a push is refused
 
@@ -219,11 +220,13 @@ python3 <skill-dir>/scripts/post-review.py build --findings <findings-file> \
 
 **`--plan-file` is the branch's plan, read from the link under the body's `## Plan overview`**, which points at `../blob/main/<path>`; `<plan-file>` is that `<path>`. `build` refuses a path the diff does not show. What it does with a finding anchored in the plan is *Ids* in `references/review-protocol.md`, and the record Review names each such finding with what it said. It gets no fix plan at Step 3, and the round report names it, with any problem it points at elsewhere, such as the body.
 
-`<base-branch>` is `gh pr view <pr-number> --json baseRefName`. **`--added-paths` lists the files the pull request adds, at the pin the reviewer read.** An added file has no base side, so `build` refuses a `LEFT` finding on one rather than letting GitHub fail the whole post. `-z` keeps every path unquoted. **`--pr-diff` is the pull request's diff at the same pin**, at GitHub's own three lines of context, and `build` refuses a finding whose line it does not show, naming the finding. The prefixes are pinned because `build` reads each path after its prefix, and a `diff.noprefix` setting would drop them. **A non-zero exit from either `git diff` stops the round before `build` runs**, because `build` would read an empty file as a branch that adds nothing and shows no line. `--output` rather than a redirect makes the early failures stop on their own: git writes no file when it cannot read its arguments, and `build` refuses a missing file. A later failure, such as `no merge base` on a shallow clone, still leaves an empty file, so the exit code is the check that catches it.
+`<base-branch>` is `gh pr view <pr-number> --json baseRefName`. **`--added-paths` lists the files the pull request adds and `--pr-diff` is its diff, both at the pin the reviewer read**, so `build` can test every anchor against what GitHub will show; `scripts/post-review.py` owns what it refuses. `-z` keeps every path unquoted, the context is GitHub's own three lines, and the prefixes are pinned because `build` reads each path after them, so no `diff.*` setting changes what it reads. **A non-zero exit from either `git diff` is fixed before `build` runs**, because `build` would read an empty file as a branch that adds nothing and shows no line. `--output` makes the early failures stop on their own, since git writes no file it cannot fill and `build` refuses a missing one; a later failure, such as `no merge base` on a shallow clone, leaves an empty file, so the exit code is the check.
 
-**Both head arguments are required here**, exactly as `--unpushed-diff` and `--anchored-at` are required on the re-review's own block in Step 5, and the script refuses a full pass missing either. This block and Step 5's are read together whenever either moves, since `scripts/test-post-review.sh` builds its own argument list rather than reading this file.
+**Both head arguments are required here**, exactly as `--unpushed-diff` and `--anchored-at` are required on the re-review's own block in Step 5, and the script refuses a full pass missing either.
 
-It assigns the ids, applies every header, and refuses the whole round on any invalid finding rather than emitting a partial payload. The record Review it builds is posted even at zero findings: it is the evidence `workflows/merge.md` gates on. **A refusal here is not something to work around by posting by hand**: say what is wrong and stop. **A re-spawn here would be a pass too**, so post the discard record, re-read the budget, and name `approve` as what buys a further pass.
+It assigns the ids, applies every header, and refuses the whole round on any invalid finding rather than emitting a partial payload. The record Review it builds is posted even at zero findings: it is the evidence `workflows/merge.md` gates on. **A refusal here is never worked around by posting by hand.**
+
+**What it refused decides what follows.** A refused argument this round composed, or a failed `git diff`, leaves the findings sound: fix it and run `build` again on the same file, with no discard record and no re-spawn, since the record Review that posts then charges the pass. A refused finding, or an argument that cannot be fixed, loses the pass: say what is wrong and stop. **A re-spawn would be a pass too**, so post the discard record, re-read the budget, and name `approve` as what buys a further pass.
 
 #### 5. Post it
 
@@ -304,13 +307,13 @@ Read it exactly as Step 2's first item does and compare it against the pin the f
 One record per analysis is the standing rule and a re-review is an analysis. Same script and same call as step 2, with the re-review findings file, plus the arguments that entrance requires:
 
 ```bash
-git diff @{u}..HEAD -U0 > <unpushed-diff-file>
+git diff -U0 @{u}..HEAD --output=<unpushed-diff-file>
 git diff --name-only -z --diff-filter=A <remote>/<base-branch>...HEAD --output=<added-paths-file>
 git diff --unified=3 --inter-hunk-context=0 --src-prefix=a/ --dst-prefix=b/ <remote>/<base-branch>...HEAD --output=<pr-diff-file>
 python3 <skill-dir>/scripts/post-review.py build --findings <findings-file> --disclaimer-file <disclaimer-file> --continue-from <highest-id> --unpushed-diff <unpushed-diff-file> --anchored-at <the local head read before the spawn> --added-paths <added-paths-file> --pr-diff <pr-diff-file> --plan-file <plan-file> --verdicts-out <verdicts-file> --out <payload-file>
 ```
 
-**The added paths and the diff are listed at local `HEAD` here, not at the pin**, because an unpushed fix can add a file, and a held `LEFT` finding on it would reserve an id `release` can never thread. A finding `build` threads now is on a file the fixes did not touch, so local `HEAD` shows its lines as the pushed head does; a held one is tested by `release` after the push. Each takes `--output`, and a non-zero exit from either stops the round, for the reasons Step 2 gives.
+**The added paths and the diff are listed at local `HEAD` here, not at the pin**, because an unpushed fix can add a file, and a held `LEFT` finding on it would reserve an id `release` can never thread. A finding `build` threads now is on a file the fixes did not touch, so local `HEAD` shows its lines as the pushed head does; a held one is tested by `release` after the push. Every diff in this block takes `--output`, and a non-zero exit from any of them is fixed before `build` runs, for the reasons Step 2 gives: an empty unpushed diff reads as fixes that hold nothing, and threads every new defect on lines only this machine has.
 
 **`--unpushed-diff` and `--anchored-at` are both required on a re-review and both refused on a full pass**, so the round cannot post a rescope payload without saying which lines only this machine has and which head those line numbers were counted against. **`--verdicts-out` is required and refused the same way**, since only a re-review carries verdicts.
 
