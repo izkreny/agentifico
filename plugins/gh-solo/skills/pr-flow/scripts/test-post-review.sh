@@ -942,7 +942,7 @@ fails += not ok
 print(f"  {'ok  ' if ok else 'FAIL'} under diff.interHunkContext, a line between two fixes moves to 12, not rewritten"
       f"  (exit {proc.returncode})")
 
-# These cases prove the refusal fires, and that it fires only after the ledger has been judged.
+# WHY: the ledger is judged before the repository check, so a malformed ledger reports its own defect wherever release runs.
 proc, out, replies = run_release([ledger_review(held_entry(9))], [], name="release-norepo",
                         cwd=str(work))
 ok = proc.returncode == 1 and not out.exists() and "git repository" in proc.stderr
