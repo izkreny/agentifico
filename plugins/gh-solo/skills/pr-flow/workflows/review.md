@@ -226,7 +226,7 @@ python3 <skill-dir>/scripts/post-review.py build --findings <findings-file> \
 
 It assigns the ids, applies every header, and refuses the whole round on any invalid finding rather than emitting a partial payload. The record Review it builds is posted even at zero findings: it is the evidence `workflows/merge.md` gates on. **A refusal here is never worked around by posting by hand.**
 
-**What it refused decides what follows.** A refused argument this round composed, or a failed `git diff`, leaves the findings sound: fix it and run `build` again on the same file, with no discard record and no re-spawn, since the record Review that posts then charges the pass. A refused finding, or an argument that cannot be fixed, loses the pass: say what is wrong and stop. **A re-spawn would be a pass too**, so post the discard record, re-read the budget, and name `approve` as what buys a further pass.
+**What it refused decides what follows.** A refused `--plan-file`, `--added-paths` or `--pr-diff`, or a failed `git diff`, leaves the findings sound: fix it and run `build` again on the same file, with no discard record and no re-spawn, since the record Review that posts then charges the pass. A refused finding, or an argument that cannot be fixed, loses the pass: say what is wrong and stop. **A re-spawn would be a pass too**, so post the discard record, re-read the budget, and name `approve` as what buys a further pass.
 
 #### 5. Post it
 
