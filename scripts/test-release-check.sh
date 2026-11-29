@@ -26,8 +26,15 @@ ogit() {
   GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null git -C "$ORIGIN" "$@"
 }
 
+# The stub answers only the question every case asks, so a script asking about another
+# issue or other fields fails every case rather than reading the same JSON.
 mkdir -p "$SYNTH/bin"
-printf '#!/usr/bin/env bash\nexec cat "%s"\n' "$ISSUE" > "$SYNTH/bin/gh"
+cat > "$SYNTH/bin/gh" <<EOF
+#!/usr/bin/env bash
+want='issue view 7 --json state,stateReason,labels'
+[ "\$*" = "\$want" ] || { echo "stub gh: asked \$*, wanted \$want" >&2; exit 1; }
+exec cat "$ISSUE"
+EOF
 chmod +x "$SYNTH/bin/gh"
 
 # sweep <state> <label> [<state reason>]
