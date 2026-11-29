@@ -30,8 +30,11 @@ mkdir -p "$SYNTH/bin"
 printf '#!/usr/bin/env bash\nexec cat "%s"\n' "$ISSUE" > "$SYNTH/bin/gh"
 chmod +x "$SYNTH/bin/gh"
 
+# sweep <state> <label> [<state reason>]
 sweep() {
-  printf '{"state":"%s","labels":[{"name":"%s"}]}\n' "$1" "$2" > "$ISSUE"
+  local reason="${3:-COMPLETED}"
+  [ "$1" = OPEN ] && reason=""
+  printf '{"state":"%s","stateReason":"%s","labels":[{"name":"%s"}]}\n' "$1" "$reason" "$2" > "$ISSUE"
 }
 
 clear_tags() {
@@ -130,6 +133,8 @@ echo 'must refuse:'
 clear_tags
 sweep OPEN thing
 expect 1 'a sweep issue still open' 'is open' -- thing 7
+sweep CLOSED thing NOT_PLANNED
+expect 1 'a sweep issue closed as not planned' 'closed as not_planned' -- thing 7
 sweep CLOSED repo
 expect 1 'a sweep issue without the package label' 'does not carry the thing label' -- thing 7
 sweep CLOSED thing

@@ -60,7 +60,7 @@ def package(name: str) -> tuple[str, str]:
 
 def sweep_refusals(name: str, issue: int) -> list[str]:
     proc = subprocess.run(
-        ("gh", "issue", "view", str(issue), "--json", "state,labels"), capture_output=True, text=True
+        ("gh", "issue", "view", str(issue), "--json", "state,stateReason,labels"), capture_output=True, text=True
     )
     if proc.returncode != 0:
         raise CheckError(f"gh issue view {issue} failed: {proc.stderr.strip()}")
@@ -71,6 +71,8 @@ def sweep_refusals(name: str, issue: int) -> list[str]:
     found = []
     if data.get("state") != "CLOSED":
         found.append(f"sweep issue #{issue} is {str(data.get('state')).lower()}, and the tag waits for it to close")
+    elif data.get("stateReason") != "COMPLETED":
+        found.append(f"sweep issue #{issue} was closed as {str(data.get('stateReason')).lower()}, so no sweep ran")
     if name not in {label.get("name") for label in data.get("labels", [])}:
         found.append(f"sweep issue #{issue} does not carry the {name} label, so it swept another package")
     return found
