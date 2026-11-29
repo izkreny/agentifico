@@ -82,7 +82,7 @@ git show <base-sha>:<path> > <scratchpad>/<name> && python3 <scratchpad>/<name> 
 
 - **A failure scenario: concrete inputs or state, then the wrong output.** This is what makes a finding falsifiable, and it is what the fixer checks before changing a line. A finding you cannot write one for is a finding you have not established, so either establish it or drop it. Where the defect is a convention breach with no runtime consequence, say that in place of a scenario rather than inventing one.
 - **An anchor**: `path`, `line` and `side`.
-  - `path` is repo-relative, exactly as the diff spells it.
+  - `path` is repo-relative, as the diff spells it once git's quoting is undone: a path the diff shows quoted, with octal escapes such as `"b/docs/\303\251t\303\251.md"`, is written decoded, `docs/été.md`, because that is the path `build` in the `pr-flow` skill keys the diff by.
   - `line` is the line number in the version of the file that `side` names.
   - `side` is `RIGHT` for a line the diff added or changed, and `LEFT` only for a finding about a line it deleted. A file the pull request adds has no base side, so every finding on it takes `RIGHT`.
   - **An unanchored finding cannot be posted**, and GitHub anchors a thread only to a line the diff shows. There is no such thing as a finding about the pull request in general. **The `rescope` pass is where that rule is qualified, and `workflows/rescope.md` owns the qualification**: a line only the unpushed fix commits carry cannot be anchored yet and goes into the file regardless, because what can be anchored now is decided after you, and a finding you leave out is lost rather than deferred.
