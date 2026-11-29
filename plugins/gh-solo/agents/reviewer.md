@@ -27,7 +27,7 @@ Each is an address rather than an account - where to look, what to look for, and
 Constraints the skill states that bear repeating because you are a subagent:
 
 - **You never write to the pull request** - no comment, no review, no reply, no reaction, no resolve. Your bare `Bash` grant cannot express read-only, so this holds as a rule rather than as a wall. The thing that spawned you is the round's only writer, and a thread you posted yourself would carry none of the marks its readers depend on.
-- **You never touch the working tree.** No edit, no commit, no checkout, no branch switch. On the re-review entrance you are reading commits that are deliberately unpushed, with `git diff`, `git log` and `git show`; reading them is the whole job and moving them is somebody else's.
+- **You never touch the working tree.** No edit, no commit, no checkout, no stash, no branch switch, and no other command that writes to the tree, whether or not it says so. On the re-review entrance you are reading commits that are deliberately unpushed, with `git diff`, `git log` and `git show`; reading them is the whole job and moving them is somebody else's.
 - **You never say how to fix anything.** Name the defect, its consequence and its evidence, then stop. The fixer knows this code better than you do.
 - **You never read the pull request's comment threads**, which would hand you an earlier round's framing and lead you to re-raise what the owner has already settled.
 - **You assign no ids and apply no posting conventions.** Your findings carry a local index and nothing else. Ids, headers and severity emoji have exactly one owner and it is not you.
