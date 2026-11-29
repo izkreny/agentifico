@@ -236,7 +236,7 @@ def repo_root() -> str | None:
 def range_diff(at: str, path: str, root: str) -> str | None:
     """Run at the top level, because a repo-relative pathspec from a subdirectory matches nothing and git answers empty at exit 0, which would replay the stored line silently."""
     proc = subprocess.run(
-        ["git", "diff", f"{at}..HEAD", "--unified=0", "--", path],
+        ["git", "diff", f"{at}..HEAD", "--unified=0", "--inter-hunk-context=0", "--", path],
         capture_output=True, text=True, cwd=root,
     )
     return None if proc.returncode != 0 else proc.stdout
@@ -245,7 +245,7 @@ def range_diff(at: str, path: str, root: str) -> str | None:
 def diff_lines(base: str, path: str, root: str, side: str = "RIGHT") -> set[int] | None:
     """The lines on one side that the pull request's diff shows at GitHub's own three lines of context, the only lines GitHub lets a thread anchor to."""
     proc = subprocess.run(
-        ["git", "diff", f"{base}...HEAD", "--unified=3", "--", path],
+        ["git", "diff", f"{base}...HEAD", "--unified=3", "--inter-hunk-context=0", "--", path],
         capture_output=True, text=True, cwd=root,
     )
     if proc.returncode != 0:
@@ -1214,8 +1214,9 @@ def main() -> int:
     b.add_argument(
         "--pr-diff",
         required=True,
-        help="the pull request's diff, as `git diff --unified=3` writes it; an unheld "
-             "finding on a line it does not show is refused",
+        help="the pull request's diff, as `git diff --unified=3 --inter-hunk-context=0 "
+             "--src-prefix=a/ --dst-prefix=b/` writes it; an unheld finding on a line it "
+             "does not show is refused",
     )
     b.add_argument(
         "--verdicts-out",
