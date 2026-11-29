@@ -60,9 +60,9 @@ The package axis is also the repository's label axis, which `.agents/gh-solo.md`
 **The tag is annotated rather than lightweight, because the message is what a release needs recorded.** A lightweight tag is only a name for a commit. The message opens with `<name> <version>` as its subject line, carries the AI disclaimer beneath it, then says what shipped, then names what breaks where anything does. It is wrapped at 72 columns as a commit body is, and nothing rewraps a tag message afterwards.
 
 ```bash
-git fetch origin main                        # origin/main moves on a fetch, never on its own
-git log -1 origin/main -- <package-dir>      # the commit the tag goes on
-git tag -a <name>_<version> <sha>            # no -m: the editor takes the message
+python3 scripts/release-check.py <name> <sweep-issue>                          # fetches, prints the sha and the tag name
+git tag -a <name>_<version> <sha>                                              # no -m: the editor takes the message
+python3 scripts/release-check.py <name> <sweep-issue> --tag <name>_<version>   # the tag as cut
 git push origin <name>_<version>
 ```
 
