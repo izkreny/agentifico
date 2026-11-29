@@ -10,7 +10,7 @@ The branch itself is not created here. `gh issue develop` belongs to the issue t
 git branch --show-current
 ```
 
-The format is `{type}/GHI-{issue-number}_{slug}`, and the issue number falls out of it by the parse stated once in `SKILL.md`'s branch-format bullet: `feat/GHI-50_login-form` gives `50`.
+The format is `{type}/GHI-{issue-number}_{slug}`, and the issue number falls out of it by *The parse* in `../tracker/references/formats.md`: `feat/GHI-50_login-form` gives `50`.
 
 Stop if the branch is `main`. Committing to `main` is forbidden outright per `SKILL.md`.
 
