@@ -1,4 +1,4 @@
-> **Tools used:** `Bash(gh:*)` for the pull request and its issue, `Bash(git:*)` to fetch the head you were given and take its diff, `Bash(python3:*)` for `read-config.py`'s read of the remote, `Read` / `Grep` / `Glob` for the plan file, the repository's standards and the code around a hunk, `Write` for the findings file this pass ends by writing.
+> **Tools used:** `Bash(gh:*)` for the pull request and its issue, `Bash(git:*)` to fetch the head you were given and take its diff, `Bash(python3:*)` for `<skill-dir>/../pr-flow/scripts/read-config.py`'s read of the remote, `Read` / `Grep` / `Glob` for the plan file, the repository's standards and the code around a hunk, `Write` for the findings file this pass ends by writing.
 
 The full review pass. You came in by the `<pr-number>` and head-sha entrance, so the branch's whole diff **at that sha** is the object under review.
 
