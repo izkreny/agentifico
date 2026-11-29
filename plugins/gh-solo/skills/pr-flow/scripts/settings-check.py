@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse the loop where the repository's settings do not back it, naming `/gh-solo:setup` as the remedy.
 
-Run from inside the repository. `preflight` makes the skill's one `gh repo view` call, prints the repository's name and the viewer's permission, and checks the four merge settings that call carries: squash the only enabled method, and branches deleted on merge. Below ADMIN it checks nothing, since `gh` then resolves a repository the viewer does not administer. `door` reads the repository over REST and the trunk's branch protection, and checks every repository setting, the squash title and message pair included, and that the protection holds.
+Run from inside the repository. `preflight` makes the skill's one `gh repo view` call, prints the repository's name and the viewer's permission, and checks the merge settings that call carries, which `VIEW_FIELDS` names. Below ADMIN it checks nothing, since `gh` then resolves a repository the viewer does not administer. `door` reads the repository over REST and the trunk's branch protection, and checks every repository setting, the squash title and message pair included, and that the protection holds.
 
 The expected values and the protection test are `setup.py`'s own, loaded from the `setup` skill, so this gate never demands a state that `setup` reports as nothing to change. `references/repo-settings.md` owns why each value is what it is.
 

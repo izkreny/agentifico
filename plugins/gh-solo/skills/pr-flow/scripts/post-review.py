@@ -170,7 +170,7 @@ def check_indices(findings: list[object], problems: list[str]) -> None:
     if indices and sorted(indices) != list(range(1, len(indices) + 1)):
         problems.append(
             f"findings indices are not 1..{len(indices)} with no gaps: {sorted(indices)} - "
-            "a gap means a finding was dropped between writing the file and posting it"
+            "a gap means a finding went missing between writing the file and posting it"
         )
 
 
@@ -1098,11 +1098,11 @@ def highest_id(args: argparse.Namespace) -> int:
     ids = [rf for body in bodies for rf in rf_ids(body)]
     # Said rather than dropped, because ignoring a real issued id would reissue it.
     ignored = sorted({n for body in bodies for n in ignored_bare_ids(body)})
-    above = [n for n in ignored if n > max(ids, default=0)]
-    if above:
+    uncounted = [n for n in ignored if n > max(ids, default=0)]
+    if uncounted:
         print(
             "post-review: bare ids not counted, above the answer: "
-            + ", ".join(f"RF{n}" for n in above)
+            + ", ".join(f"RF{n}" for n in uncounted)
             + " - prose if this flow wrote them, an issued id if an older round did",
             file=sys.stderr,
         )
