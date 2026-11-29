@@ -927,6 +927,20 @@ if ok:
 fails += not ok
 print(f"  {'ok  ' if ok else 'FAIL'} run from a subdirectory, the line still moves to 48")
 
+# WHY: a fused hunk reads the unchanged lines between two fixes as rewritten, so the held line would stay at 10 instead of moving by the two inserted lines.
+pre10 = BASE[:9] + ["base 10"] + BASE[10:]
+fused = BASE[:4] + ["new 5a", "new 5b", "new 5c"] + BASE[5:14] + ["changed 15"] + BASE[15:]
+repo, at = git_fixture("fused-fixes", pre10, BASE, fused, inter_hunk=10)
+proc, out, replies = run_release([ledger_review(held_entry(9, at=at, line=10))], [],
+                        name="release-fused-fixes", cwd=str(repo))
+ok = proc.returncode == 0 and out.exists()
+if ok:
+    comment = json.loads(out.read_text(encoding="utf-8"))["comments"][0]
+    ok = comment["line"] == 12 and "rewrote" not in comment["body"]
+fails += not ok
+print(f"  {'ok  ' if ok else 'FAIL'} under diff.interHunkContext, a line between two fixes moves to 12, not rewritten"
+      f"  (exit {proc.returncode})")
+
 # Nothing proved the refusal fired, or that it fires only after the ledger has been judged.
 proc, out, replies = run_release([ledger_review(held_entry(9))], [], name="release-norepo",
                         cwd=str(work))
@@ -970,20 +984,6 @@ if ok:
     ok = json.loads(out.read_text(encoding="utf-8"))["comments"][0]["line"] == 41
 fails += not ok
 print(f"  {'ok  ' if ok else 'FAIL'} a line inside a shrunk block lands on the block's last line")
-
-# WHY: a fused hunk reads the unchanged lines between two fixes as rewritten, so the held line would stay at 10 instead of moving by the two inserted lines.
-pre10 = BASE[:9] + ["base 10"] + BASE[10:]
-fused = BASE[:4] + ["new 5a", "new 5b", "new 5c"] + BASE[5:14] + ["changed 15"] + BASE[15:]
-repo, at = git_fixture("fused-fixes", pre10, BASE, fused, inter_hunk=10)
-proc, out, replies = run_release([ledger_review(held_entry(9, at=at, line=10))], [],
-                        name="release-fused-fixes", cwd=str(repo))
-ok = proc.returncode == 0 and out.exists()
-if ok:
-    comment = json.loads(out.read_text(encoding="utf-8"))["comments"][0]
-    ok = comment["line"] == 12 and "rewrote" not in comment["body"]
-fails += not ok
-print(f"  {'ok  ' if ok else 'FAIL'} under diff.interHunkContext, a line between two fixes moves to 12, not rewritten"
-      f"  (exit {proc.returncode})")
 
 print("\nrelease must name what it cannot thread (exit 2):")
 # An `at` the repository does not hold is reported rather than read as no change, which would replay the stale number silently.
