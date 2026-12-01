@@ -52,6 +52,8 @@ The spec's optional scope, `type(scope):`, is used by default in one place: the 
 
 The separator does the parsing, not the prefix. `{type}/GHI-{issue-number}_{slug}` splits on the first `_`, so the number falls out with one regex and no knowledge of the slug, which is what a scheme like `feat/50-login-form` cannot promise once a slug begins with a digit.
 
+**The parse** drops everything up to and including the first `/`, takes everything before the first `_`, then strips the `GHI-` prefix, so `feat/GHI-50_login-form` gives `50`. What it yields is the `{issue-number}`, never the `<pr-number>`.
+
 ## Keys
 
 **An item a reader has to point at carries a key**, issued as `::{key}{n}::` and named in prose as `{key}{n}`: `::AC3::` where it is issued, `AC3` everywhere it is mentioned. A key is how every later reader addresses the item: an agent ticking it, a gate reporting it, a review finding naming it. The wording can change under a key without breaking a reference to it.

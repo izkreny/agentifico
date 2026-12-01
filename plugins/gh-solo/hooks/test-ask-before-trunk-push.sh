@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Every case has been watched to fire, or to stay quiet, on the situation it names, because a guard only ever seen to pass is indistinguishable from one that passes on everything.
 set -euo pipefail
+# WHY: a runner's own git config would sign the fixtures' commits and tags and set the push defaults the cases rely on.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 
 HOOK="$(cd "$(dirname "$0")" && pwd)/ask-before-trunk-push.py"
 REPO="$(mktemp -d)"

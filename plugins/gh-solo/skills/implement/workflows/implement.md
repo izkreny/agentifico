@@ -71,7 +71,7 @@ The exception is a session ending before the work does: push then too, as a back
 gh pr checks <pr-number>
 ```
 
-Wait out pending checks with `--watch`. A red check against locally green gates is the two-environments finding - report each side, diagnose the difference, never re-run locally until it looks fine. Zero checks on a repository that has CI is itself a finding.
+Wait out pending checks with `--watch`. A red check against locally green gates is the two-environments finding of that standing rule. Zero checks on a repository that has CI is itself a finding.
 
 ## Step 7 - Hand off
 

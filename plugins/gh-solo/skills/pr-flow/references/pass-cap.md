@@ -6,7 +6,7 @@
 
 **A pull request gets one full reviewer pass, and reaching that is a stop at the owner.** A full pass is one reading of the whole branch: the spawn at step 1, and any re-spawn that replaces a pass whose findings never reached the pull request. The scoped passes at step 5 are not full passes - each reads a commit range rather than the branch, and charging them would spend the budget three times over for one reading of the branch.
 
-**At one full pass, a re-spawn is never available unattended, and the sites that name one say so.** Every path that loses a pass - a findings file with no path, a head that moved, a malformed file, an anchor that will not resolve, a pass the owner discarded to free a push under *The push gate, while a reviewer is reading* - is at the cap the moment it charges what it spent, so the re-spawn those sites describe is a thing the owner's word buys rather than a resumption the round can take.
+**At one full pass, a re-spawn is never available unattended, and the sites that name one say so.** Every path that loses a pass - a findings file with no path, a head that moved, a malformed file, an anchor that will not resolve, a `build` argument the round cannot fix, a pass the owner discarded to free a push under *The push gate, while a reviewer is reading* - is at the cap the moment it charges what it spent, so the re-spawn those sites describe is a thing the owner's word buys rather than a resumption the round can take.
 
 That is the intended shape rather than a corner of it: a second reading of the branch with nobody watching is the cost this cap exists to refuse.
 

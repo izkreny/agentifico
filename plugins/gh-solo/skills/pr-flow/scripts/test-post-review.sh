@@ -135,6 +135,7 @@ Binary files /dev/null and b/app/models/group.rb differ
 """
 
 
+# WHY: this argument list is built here rather than read from `workflows/review.md`, so a change to either block of `build` arguments there owes this one the same change.
 def run_build(data, disclaimer=None, continue_from=0, name="case", diff=None,
               anchored_at="__auto__", pinned_head="__auto__", head_now="__auto__",
               added_paths="", verdicts_out="__auto__", pr_diff=PR_DIFF, plan_file=PLAN):
@@ -453,7 +454,7 @@ fails += not ok
 print(f"  {'ok  ' if ok else 'FAIL'} negative --continue-from")
 
 print("\nmust refuse on the unpushed diff (exit 2):")
-# Missing on a re-review it leaves nothing able to tell an anchorable finding from one only the fixes carry, which is the state that answered 422.
+# Missing on a re-review it leaves nothing able to tell an anchorable finding from one only the fixes carry, and GitHub answers a thread on the second with a 422.
 cases = [
     ("--unpushed-diff on a review pass", REVIEW, GROUP_DIFF),
     ("--unpushed-diff missing on a re-review", mutate(RERdefault, findings=[FINDING]), None),
@@ -495,7 +496,7 @@ for name, data, flag in [("--verdicts-out on a review pass", REVIEW, True),
     print(f"  {'ok  ' if ok else 'FAIL'} {name}  (exit {proc.returncode})")
 
 print("\nbuild renders every verdict's state (exit 0):")
-# The owner asked "So this is CLOSED or what?!?" of a verdict whose prose explained the state without naming it.
+# A verdict whose prose explains its state without naming it leaves the owner unable to tell closed from open.
 VERDICTS = [{"rf": 3, "closed": True, "why": "The owner is assigned inside the transaction."},
             {"rf": 4, "closed": False, "why": "The scenario still reaches the nil through Group#close."}]
 proc, out = run_build(mutate(RERdefault, verdicts=VERDICTS), continue_from=4, name="vo-render",
@@ -700,7 +701,7 @@ for name, path, diff, pr_diff in cases:
 print("\nmust refuse on the pinned head (exit 2):")
 # A merged message would leave the owner unable to tell a reviewer that read something else from a pull request that moved after the pin.
 
-# Each case names a string only its own check emits, because an exit code alone reported ok while proving nothing about which check fired.
+# Each case names a string only its own check emits, because an exit code alone proves nothing about which check fired.
 cases = [
     ("the reviewer read something other than the pin",
      mutate(REVIEW, head="beef123"), PIN, PIN, "was told to read"),
@@ -941,7 +942,7 @@ fails += not ok
 print(f"  {'ok  ' if ok else 'FAIL'} under diff.interHunkContext, a line between two fixes moves to 12, not rewritten"
       f"  (exit {proc.returncode})")
 
-# Nothing proved the refusal fired, or that it fires only after the ledger has been judged.
+# WHY: the ledger is judged before the repository check, so a malformed ledger reports its own defect wherever release runs.
 proc, out, replies = run_release([ledger_review(held_entry(9))], [], name="release-norepo",
                         cwd=str(work))
 ok = proc.returncode == 1 and not out.exists() and "git repository" in proc.stderr
@@ -1212,7 +1213,7 @@ cases = [
      [ledger_review(held_entry(7, finding=None))], []),
     ("a ledger entry missing its anchor", [ledger_review(held_entry(7, line=None))], []),
     ("a ledger entry with no id", [ledger_review({k: FINDING[k] for k in FINDING})], []),
-    # Two ledgers naming one id means the widened read let one be reissued, and posting both threads would hide that.
+    # Two ledgers naming one id mean an id was reissued, and posting both threads would hide that.
     ("one id held twice", [ledger_review(held_entry(7)), ledger_review(held_entry(7))], []),
 ]
 for name, reviews, comments in cases:
