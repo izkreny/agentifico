@@ -17,7 +17,7 @@ Every key the plugin reads is in this block, per `plugins/gh-solo/skills/pr-flow
       "gh-solo": "plugins/gh-solo/",
       "typescript-native-lsp": "plugins/typescript-native-lsp/",
       "rails-style": "skills/rails-style/",
-      "review-text": "skills/review-text/",
+      "text-guru": "skills/text-guru/",
       "agents-guru": "skills/agents-guru/",
       "socratic-tutor": "skills/socratic-tutor/",
       "action-policy-guru": "skills/action-policy-guru/",
@@ -82,11 +82,12 @@ Every branch's plan lists it in `## Verification`, which is what makes it a gate
 **The agents-guru check, on every package it runs clean on**, after any edit under that package's own directory. An edit under `skills/agents-guru/` owes the run on every listed package, since that package's rules judge them all. The packages are:
 
 - `plugins/typescript-native-lsp`
-- `skills/review-text`
+- `skills/text-guru`
 - `skills/agents-guru`
 - `skills/socratic-tutor`
 - `skills/action-policy-guru`
 - `skills/ruby-sensei`
+- `skills/glossary-guru`
 
 `<package-dir>` is each of them the branch owes the run on:
 
@@ -127,7 +128,6 @@ npm --prefix skills/agents-guru run mutate
 
 A listed package that fails on a finding no branch caused comes off the list on the branch that finds it, and the issue tracking that finding puts it back once the check exits zero on it again.
 
-- `skills/glossary-guru`, waiting on #448
 - `plugins/gh-solo`, waiting on #241
 
 ### The benches
