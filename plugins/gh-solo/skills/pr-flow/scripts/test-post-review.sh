@@ -632,6 +632,50 @@ for name, data, pr_diff, diff, want in cases:
     fails += not ok
     print(f"  {'ok  ' if ok else 'FAIL'} {name}  (exit {proc.returncode})")
 
+
+def pr_shows(old, new):
+    """A pull request diff showing line 42 on both sides of the file git names `old` and `new`, so a finding there that is not held builds with `0 held` rather than refusing."""
+    return (f"diff --git {old} {new}\n--- {old}\n+++ {new}\n"
+            "@@ -40,5 +40,5 @@\n a\n b\n-c\n+c, changed\n d\n e\n")
+
+
+print("\nmust hold a finding on a path git quoted in the unpushed diff (exit 0):")
+# WHY: each header is the shape git writes, reproduced in a scratch repository; the renames and the lone pairs each leave one header line as the only source of the path, so neither line can pass for the other.
+OCTAL = '"a/docs/\\304\\215\\305\\241\\305\\276.md"', '"b/docs/\\304\\215\\305\\241\\305\\276.md"'
+QUOTE = '"a/docs/say \\"hi\\".md"', '"b/docs/say \\"hi\\".md"'
+cases = [
+    ("a full header quoted on both sides", "docs/čšž.md",
+     f"diff --git {OCTAL[0]} {OCTAL[1]}\nindex 1111111..2222222 100644\n"
+     f"--- {OCTAL[0]}\n+++ {OCTAL[1]}\n@@ -42,0 +43 @@\n+x\n", pr_shows(*OCTAL)),
+    ("a pure rename to an octal-quoted name", "docs/ž.md",
+     'diff --git a/docs/plain.md "b/docs/\\305\\276.md"\nsimilarity index 100%\n'
+     'rename from docs/plain.md\nrename to "docs/\\305\\276.md"\n',
+     pr_shows('"a/docs/\\305\\276.md"', '"b/docs/\\305\\276.md"')),
+    # WHY: a bare side that could reach past a `"` would end inside the quoted side, at its ` b/`.
+    ("a pure rename to a quoted name holding \" b/\"", "notes/plan b/ž.md",
+     'diff --git a/notes/x.md "b/notes/plan b/\\305\\276.md"\nsimilarity index 100%\n'
+     'rename from notes/x.md\nrename to "notes/plan b/\\305\\276.md"\n',
+     pr_shows('"a/notes/plan b/\\305\\276.md"', '"b/notes/plan b/\\305\\276.md"')),
+    ("a pure rename from a name holding a double quote", 'docs/say "hi".md',
+     f'diff --git {QUOTE[0]} b/docs/said.md\nsimilarity index 100%\n'
+     'rename from "docs/say \\"hi\\".md"\nrename to docs/said.md\n', pr_shows(*QUOTE)),
+    ("a lone ---/+++ pair, octal-quoted", "docs/čšž.md",
+     f"--- {OCTAL[0]}\n+++ {OCTAL[1]}\n@@ -42,0 +43 @@\n+x\n", pr_shows(*OCTAL)),
+    ("a lone ---/+++ pair holding a double quote and a space, ended by a tab", 'docs/say "hi".md',
+     f"--- {QUOTE[0]}\t\n+++ {QUOTE[1]}\t\n@@ -42,0 +43 @@\n+x\n", pr_shows(*QUOTE)),
+    ("a pure rename between unquoted names holding a space", "docs/the plan.md",
+     "diff --git a/docs/a plan.md b/docs/the plan.md\nsimilarity index 100%\n"
+     "rename from docs/a plan.md\nrename to docs/the plan.md\n",
+     pr_shows("a/docs/the plan.md", "b/docs/the plan.md")),
+]
+for name, path, diff, pr_diff in cases:
+    slug = "qh-" + "".join(c if c.isalnum() else "-" for c in name)
+    proc, out = run_build(mutate(RERdefault, findings=[dict(FINDING, path=path)]),
+                          continue_from=3, name=slug, diff=diff, pr_diff=pr_diff)
+    ok = proc.returncode == 0 and out.exists() and "1 held" in proc.stdout
+    fails += not ok
+    print(f"  {'ok  ' if ok else 'FAIL'} {name}  (exit {proc.returncode})")
+
 print("\nmust refuse on the pinned head (exit 2):")
 # A merged message would leave the owner unable to tell a reviewer that read something else from a pull request that moved after the pin.
 
