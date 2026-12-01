@@ -275,6 +275,8 @@ Read the local head with `git rev-parse HEAD` and keep the value, then spawn the
 
 Pass `rescope <pr-number>` and, in the prompt, exactly this: the commit range the fixes landed in, the findings it is answering about with their `RF{n}` ids, and which commit or body item key claims which id, the key bare, as `V3`, per step 5 of `references/review-protocol.md`. **Where `python3 <skill-dir>/scripts/read-config.py get reviewer_model` printed one, the model travels on this spawn too**, as a parameter beside the prompt, exactly as in Step 1.
 
+**A commit that claims no finding id rides in the range only where another commit or a body key claims one.** The reviewer reads it under its second question, as it does every fix. A range where nothing claims an id is never handed to `rescope`, whose first question it cannot answer. The round report names its commits as unread, and they wait for the push at the protocol's step 7. A `review` after that push reads them as a full pass, which the owner buys with `approve` at Step 1's *At the cap* refusal.
+
 **The commits are unpushed, so it reads them with `git` locally**; never hand it a diff you generated.
 
 Then post what it returns:
@@ -336,7 +338,7 @@ The caps on the loops are *The caps* in `references/review-protocol.md`: land ev
 
 Open with the verdict line: `✅ ALL PASS` when the reviewer found nothing and the conventions were clean, `⚠️ PASSED WITH FINDINGS - {count} posted, {count} fixed locally` otherwise.
 
-Then the round report: the model the round asked the spawn for, which is the model that ran unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, the finding count by severity and axis, which ids were fixed and by which commit subject, which are waiting on the owner and why, which the re-review held for the push rather than threaded, what it would not certify as closed, which `## Verification` gates were re-run, and that **every commit is local and unpushed**.
+Then the round report: the model the round asked the spawn for, which is the model that ran unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, the finding count by severity and axis, which ids were fixed and by which commit subject, which are waiting on the owner and why, which the re-review held for the push rather than threaded, which commits no pass read because nothing in their range claims an id, what it would not certify as closed, which `## Verification` gates were re-run, and that **every commit is local and unpushed**.
 
 Then what the round spent from the budget: which pass this was, how many the pull request has left under *The pass cap* in `references/pass-cap.md`, and any pass that was discarded and why.
 
