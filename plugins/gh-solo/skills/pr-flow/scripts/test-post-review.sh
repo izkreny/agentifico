@@ -104,6 +104,19 @@ index 5555555..6666666 100644
  four
  five
 """
+PLAN_BLOCK = """diff --git a/docs/plans/2026-11-28_GHI-61_add-owner.md b/docs/plans/2026-11-28_GHI-61_add-owner.md
+new file mode 100644
+index 0000000..7777777
+--- /dev/null
++++ b/docs/plans/2026-11-28_GHI-61_add-owner.md
+@@ -0,0 +1,3 @@
++# Add an owner
++
++## Steps
+"""
+PR_DIFF += PLAN_BLOCK
+# WHY: The branch's plan file, which PR_DIFF adds, so `run_build` can pass it by default and every case not about it builds as before.
+PLAN = "docs/plans/2026-11-28_GHI-61_add-owner.md"
 SHAPELESS_DIFF = "these are notes about a diff, not a diff\n"
 # WHY: taken from real ranges rather than written by hand, because these are the shapes a reader requiring the `---`/`+++` pair refuses, taking the re-review down with it.
 RENAME_DIFF = """diff --git a/app/models/group.rb b/app/models/team.rb
@@ -124,7 +137,7 @@ Binary files /dev/null and b/app/models/group.rb differ
 
 def run_build(data, disclaimer=None, continue_from=0, name="case", diff=None,
               anchored_at="__auto__", pinned_head="__auto__", head_now="__auto__",
-              added_paths="", verdicts_out="__auto__", pr_diff=PR_DIFF):
+              added_paths="", verdicts_out="__auto__", pr_diff=PR_DIFF, plan_file=PLAN):
     findings = work / f"{name}.json"
     findings.write_text(json.dumps(data), encoding="utf-8")
     out = work / f"{name}.payload.json"
@@ -161,12 +174,17 @@ def run_build(data, disclaimer=None, continue_from=0, name="case", diff=None,
         a = work / f"{name}.added"
         a.write_text(added_paths, encoding="utf-8")
         cmd += ["--added-paths", str(a)]
+    # WHY: every real pull request's diff shows its plan, so a case's own diff gains the default plan's block rather than refusing on it.
+    if isinstance(pr_diff, str) and plan_file == PLAN and PLAN not in pr_diff:
+        pr_diff += PLAN_BLOCK
     if isinstance(pr_diff, Path):
         cmd += ["--pr-diff", str(pr_diff)]
     elif pr_diff is not None:
         p = work / f"{name}.pr.diff"
         p.write_text(pr_diff, encoding="utf-8")
         cmd += ["--pr-diff", str(p)]
+    if plan_file is not None:
+        cmd += ["--plan-file", plan_file]
     return subprocess.run(cmd, capture_output=True, text=True), out
 
 
@@ -1311,7 +1329,83 @@ ok = proc.returncode == 2 and not out.exists() and "disclaimer" in proc.stderr
 fails += not ok
 print(f"  {'ok  ' if ok else 'FAIL'} a disclaimer without the emoji prefix  (exit {proc.returncode})")
 
+print("\na finding on the plan file gets no thread and no id (exit 0):")
+# WHY: the plan finding takes index 1, so a build that still numbered it would give the ordinary finding RF2 rather than RF1.
+PLAN_FINDING = {**FINDING, "index": 1, "path": PLAN, "line": 3, "axis": "standards",
+                "severity": "medium", "finding": "The gate named here is the wrong one.",
+                "failure_scenario": "The round audits a gate nobody runs."}
+PLAN_REVIEW = mutate(REVIEW, findings=[PLAN_FINDING, {**FINDING, "index": 2}])
+
+
+def plan_record(proc, out):
+    if proc.returncode != 0 or not out.exists():
+        return None
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
+payload = plan_record(*run_build(PLAN_REVIEW, name="plan-beside-ordinary"))
+ok = (payload is not None
+      and [c["path"] for c in payload["comments"]] == [FINDING["path"]]
+      and payload["comments"][0]["body"].count("::RF1::") == 1
+      and "::RF2::" not in payload["body"]
+      and "## Not posted: on the plan file" in payload["body"]
+      and PLAN_FINDING["finding"] in payload["body"]
+      and PLAN_FINDING["failure_scenario"] in payload["body"])
+fails += not ok
+print(f"  {'ok  ' if ok else 'FAIL'} a plan finding beside an ordinary one: only RF1 threads, the plan one is named")
+
+# WHY: The plan is an added file, so a LEFT finding on it, or one off its hunks, refuses the whole round unless it leaves first.
+for name, changes in [("a LEFT plan finding", {"side": "LEFT"}),
+                      ("a plan finding off its hunks", {"line": 99})]:
+    slug = "plan-" + "".join(c if c.isalnum() else "-" for c in name)
+    data = mutate(REVIEW, findings=[{**PLAN_FINDING, **changes}])
+    proc, out = run_build(data, name=slug, added_paths=PLAN + "\0")
+    payload = plan_record(proc, out)
+    ok = payload is not None and payload["comments"] == [] and PLAN_FINDING["finding"] in payload["body"]
+    fails += not ok
+    print(f"  {'ok  ' if ok else 'FAIL'} {name} builds rather than refuses  (exit {proc.returncode})")
+
+PLAN_UNPUSHED = f"""diff --git a/{PLAN} b/{PLAN}
+index 7777777..8888888 100644
+--- a/{PLAN}
++++ b/{PLAN}
+@@ -3,0 +4 @@
++## Settled
+"""
+proc, out = run_build(mutate(RERdefault, findings=[PLAN_FINDING]), name="plan-rereview",
+                      diff=PLAN_UNPUSHED)
+payload = plan_record(proc, out)
+ok = (payload is not None and payload["comments"] == []
+      and "gh_solo_held" not in payload["body"]
+      and PLAN_FINDING["finding"] in payload["body"])
+fails += not ok
+print(f"  {'ok  ' if ok else 'FAIL'} a re-review drops a plan finding the unpushed fixes touch, rather than holding it"
+      f"  (exit {proc.returncode})")
+
+# WHY: A legacy id opens a line with `RF7 `, so reviewer text copied in whole must not leave one at a line start.
+legacy = mutate(REVIEW, findings=[{**PLAN_FINDING, "finding": "Look again.\nRF7 named this gate."},
+                                  {**FINDING, "index": 2}])
+payload = plan_record(*run_build(legacy, name="plan-legacy-text"))
+ok = payload is not None
+if ok:
+    proc = run_highest([{"body": c["body"]} for c in payload["comments"]],
+                       [{"body": payload["body"]}], name="plan-legacy-highest")
+    ok = proc.returncode == 0 and proc.stdout.strip() == "1"
+fails += not ok
+print(f"  {'ok  ' if ok else 'FAIL'} a dropped finding's text opening a line with RF7 leaves highest-id at 1")
+
+print("\na plan file the diff does not show is refused (exit 2):")
+# WHY: A wrong path would let every plan finding through as a thread, which is the whole defect.
+proc, out = run_build(PLAN_REVIEW, name="plan-not-shown", plan_file="docs/plans/nope.md")
+ok = proc.returncode == 2 and "--plan-file" in proc.stderr and not out.exists()
+fails += not ok
+print(f"  {'ok  ' if ok else 'FAIL'} a --plan-file the pull request's diff does not show  (exit {proc.returncode})")
+
 print("\nan unusable invocation is exit 1, never a refusal (exit 1):")
+proc, out = run_build(REVIEW, name="no-plan-file", plan_file=None)
+ok = proc.returncode == 1 and "--plan-file" in proc.stderr and not out.exists()
+fails += not ok
+print(f"  {'ok  ' if ok else 'FAIL'} a build missing --plan-file  (exit {proc.returncode})")
 # argparse exits 2 on its own, which merge and resolve read as a gate's refusal with no ids behind it.
 proc = subprocess.run(["python3", script, "unthreaded", "--comments", str(work / "none.json")],
                       capture_output=True, text=True)

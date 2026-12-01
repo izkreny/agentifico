@@ -213,8 +213,11 @@ git diff --unified=3 --inter-hunk-context=0 --src-prefix=a/ --dst-prefix=b/ <rem
 python3 <skill-dir>/scripts/post-review.py build --findings <findings-file> \
   --disclaimer-file <disclaimer-file> --continue-from <highest-id> \
   --pinned-head <the pin from Step 1> --head-now <the value item 1 just read> \
-  --added-paths <added-paths-file> --pr-diff <pr-diff-file> --out <payload-file>
+  --added-paths <added-paths-file> --pr-diff <pr-diff-file> \
+  --plan-file <plan-file> --out <payload-file>
 ```
+
+**`--plan-file` is the branch's plan, read from the link under the body's `## Plan overview`**, which points at `../blob/main/<path>`; `<plan-file>` is that `<path>`. `build` refuses a path the diff does not show. What it does with a finding anchored in the plan is *Ids* in `references/review-protocol.md`, and the record Review names each such finding with what it said. It gets no fix plan at Step 3, and the round report names it, with any problem it points at elsewhere, such as the body.
 
 `<base-branch>` is `gh pr view <pr-number> --json baseRefName`. **`--added-paths` lists the files the pull request adds, at the pin the reviewer read.** An added file has no base side, so `build` refuses a `LEFT` finding on one rather than letting GitHub fail the whole post. `-z` keeps every path unquoted. **`--pr-diff` is the pull request's diff at the same pin**, at GitHub's own three lines of context, and `build` refuses a finding whose line it does not show, naming the finding. The prefixes are pinned because `build` reads each path after its prefix, and a `diff.noprefix` setting would drop them. **A non-zero exit from either `git diff` stops the round before `build` runs**, because `build` would read an empty file as a branch that adds nothing and shows no line. `--output` rather than a redirect makes the early failures stop on their own: git writes no file when it cannot read its arguments, and `build` refuses a missing file. A later failure, such as `no merge base` on a shallow clone, still leaves an empty file, so the exit code is the check that catches it.
 
@@ -304,7 +307,7 @@ One record per analysis is the standing rule and a re-review is an analysis. Sam
 git diff @{u}..HEAD -U0 > <unpushed-diff-file>
 git diff --name-only -z --diff-filter=A <remote>/<base-branch>...HEAD --output=<added-paths-file>
 git diff --unified=3 --inter-hunk-context=0 --src-prefix=a/ --dst-prefix=b/ <remote>/<base-branch>...HEAD --output=<pr-diff-file>
-python3 <skill-dir>/scripts/post-review.py build --findings <findings-file> --disclaimer-file <disclaimer-file> --continue-from <highest-id> --unpushed-diff <unpushed-diff-file> --anchored-at <the local head read before the spawn> --added-paths <added-paths-file> --pr-diff <pr-diff-file> --verdicts-out <verdicts-file> --out <payload-file>
+python3 <skill-dir>/scripts/post-review.py build --findings <findings-file> --disclaimer-file <disclaimer-file> --continue-from <highest-id> --unpushed-diff <unpushed-diff-file> --anchored-at <the local head read before the spawn> --added-paths <added-paths-file> --pr-diff <pr-diff-file> --plan-file <plan-file> --verdicts-out <verdicts-file> --out <payload-file>
 ```
 
 **The added paths and the diff are listed at local `HEAD` here, not at the pin**, because an unpushed fix can add a file, and a held `LEFT` finding on it would reserve an id `release` can never thread. A finding `build` threads now is on a file the fixes did not touch, so local `HEAD` shows its lines as the pushed head does; a held one is tested by `release` after the push. Each takes `--output`, and a non-zero exit from either stops the round, for the reasons Step 2 gives.
@@ -338,9 +341,9 @@ The caps on the loops are *The caps* in `references/review-protocol.md`: land ev
 
 ## Stop at the owner
 
-Open with the verdict line: `✅ ALL PASS` when the reviewer found nothing and the conventions were clean, `⚠️ PASSED WITH FINDINGS - {count} posted, {count} fixed locally` otherwise.
+Open with the verdict line: `✅ ALL PASS` when the reviewer found nothing and the conventions were clean, `⚠️ PASSED WITH FINDINGS - {count} posted, {count} fixed locally` otherwise. Where `build` dropped a finding on the plan file, the line adds `, {count} not posted on the plan file`, and the round is never `✅`.
 
-Then the round report: the model the round asked the spawn for, which is the model that ran unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, the finding count by severity and axis, which ids were fixed and by which commit subject, which are waiting on the owner and why, which the re-review held for the push rather than threaded, which commits no pass read because nothing in their range claims an id, what it would not certify as closed, which `## Verification` gates were re-run, and that **every commit is local and unpushed**.
+Then the round report: the model the round asked the spawn for, which is the model that ran unless `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set, the finding count by severity and axis, which ids were fixed and by which commit subject, which are waiting on the owner and why, which the re-review held for the push rather than threaded, which findings `build` did not post because they sit on the plan file, which commits no pass read because nothing in their range claims an id, what it would not certify as closed, which `## Verification` gates were re-run, and that **every commit is local and unpushed**.
 
 Then what the round spent from the budget: which pass this was, how many the pull request has left under *The pass cap* in `references/pass-cap.md`, and any pass that was discarded and why.
 

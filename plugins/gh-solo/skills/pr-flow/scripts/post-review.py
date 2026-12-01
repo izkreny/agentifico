@@ -443,16 +443,19 @@ def record_body(
     data: dict,
     assigned: list[tuple[int, dict]],
     held: set[int],
+    dropped: list[dict],
+    plan_file: str,
     anchored_at: str,
     reviewed_at: str,
     disclaimer: str,
     via: str,
 ) -> str:
     lines = [header(disclaimer, via), ""]
+    not_posted = f" {len(dropped)} more on the plan file, not posted." if dropped else ""
 
     if data["pass"] == "review":
         axes = ", ".join(data["axes_run"])
-        lines.append(f"Review round on {len(assigned)} finding(s). Axes run: {axes}.")
+        lines.append(f"Review round on {len(assigned)} finding(s).{not_posted} Axes run: {axes}.")
         # A row rather than a sentence, so the head outlives the session that pinned it and reads as one of the record's entries.
         lines.append(f"- Reviewed at {reviewed_at}")
         # Its own row, so the line `passes` counts carries no other fact that could be edited out from under it.
@@ -464,7 +467,7 @@ def record_body(
         threaded = len(assigned) - len(held)
         lines.append(
             f"Scoped re-review: {closed} of {len(verdicts)} finding(s) verified closed, "
-            f"{threaded} new finding(s) threaded, {len(held)} held for the push."
+            f"{threaded} new finding(s) threaded, {len(held)} held for the push.{not_posted}"
         )
 
     if assigned:
@@ -476,9 +479,29 @@ def record_body(
                 f"- ::RF{rf}:: {emoji} {finding['severity']} `{finding['axis']}` "
                 f"{finding['path']}:{finding['line']}{tail}"
             )
-    else:
+    elif not dropped:
         lines.append("")
         lines.append("No findings.")
+
+    if dropped:
+        lines.append("")
+        lines.append("## Not posted: on the plan file")
+        lines.append("")
+        lines.append(
+            f"These are anchored in the branch's plan file, `{plan_file}`, and the flow bars "
+            "editing a plan, so no thread opens and no id is issued. Each may still point at "
+            "a problem elsewhere, such as the pull request body."
+        )
+        lines.append("")
+        for finding in dropped:
+            emoji = SEVERITIES[finding["severity"]]
+            # WHY: one line per finding, so reviewer text cannot open a line with a legacy `RF7 ` id that highest-id would count.
+            text = " ".join(finding["finding"].split())
+            scenario = " ".join(finding["failure_scenario"].split())
+            lines.append(
+                f"- {emoji} {finding['severity']} `{finding['axis']}` "
+                f"{finding['path']}:{finding['line']} - {text} Failure scenario: {scenario}"
+            )
 
     # The ledger carries each held finding whole, because a thread cannot be opened later from a `file:line` with no finding text.
     if held:
@@ -660,9 +683,17 @@ def build(args: argparse.Namespace) -> int:
             f"the pr diff's {line!r} carries no a/ or b/ prefix, so its path cannot be read; "
             "write it with --src-prefix=a/ --dst-prefix=b/"
         )
+    if args.plan_file not in shown:
+        problems.append(
+            f"--plan-file {args.plan_file!r} is not a file the pull request's diff shows, so "
+            "a finding on the real plan file would be posted as a thread"
+        )
 
     for position, finding in enumerate(findings):
         check_finding(finding, position, problems)
+        # WHY: a plan finding is never anchored, so an anchor GitHub would refuse cannot take the round down with it.
+        if isinstance(finding, dict) and finding.get("path") == args.plan_file:
+            continue
         # Refused here rather than left to GitHub, whose 422 fails the whole atomic post, and whose held copy would reserve an id release can never thread.
         if (isinstance(finding, dict) and finding.get("side") == "LEFT"
                 and isinstance(finding.get("path"), str) and finding["path"] in added):
@@ -686,7 +717,10 @@ def build(args: argparse.Namespace) -> int:
         return 2
 
     ordered = sorted(findings, key=lambda f: f["index"])
-    assigned = [(args.continue_from + n, f) for n, f in enumerate(ordered, start=1)]
+    # WHY: a plan finding's only remedy, editing the plan, is barred, so it takes no id that would owe a thread, a fix plan and a verdict.
+    dropped = [f for f in ordered if f["path"] == args.plan_file]
+    kept = [f for f in ordered if f["path"] != args.plan_file]
+    assigned = [(args.continue_from + n, f) for n, f in enumerate(kept, start=1)]
 
     # Ids run over every finding whether or not it gets a thread, so a held id is reserved now and cannot be reissued.
     held = {rf for rf, f in assigned if f["path"] in held_paths}
@@ -700,6 +734,8 @@ def build(args: argparse.Namespace) -> int:
             data,
             assigned,
             held,
+            dropped,
+            args.plan_file,
             args.anchored_at or "",
             args.pinned_head or "",
             disclaimer,
@@ -753,8 +789,13 @@ def build(args: argparse.Namespace) -> int:
             f"  index {finding['index']} -> RF{rf}  {finding['severity']:<6} "
             f"{finding['axis']:<9} {finding['path']}:{finding['line']}{tail}"
         )
+    for finding in dropped:
+        print(
+            f"  index {finding['index']} -> no id  NOT POSTED - on the plan file "
+            f"{finding['path']}:{finding['line']}"
+        )
     if not assigned:
-        print("  no findings; the record Review posts alone")
+        print("  no findings posted; the record Review posts alone")
     return 0
 
 
@@ -1180,6 +1221,12 @@ def main() -> int:
         "--verdicts-out",
         help="where to write each verdict's rendered thread reply; required on a "
              "re-review and refused on a review pass",
+    )
+    b.add_argument(
+        "--plan-file",
+        required=True,
+        help="the branch's plan file, as the pull request body's `## Plan overview` "
+             "links it; a finding on it gets no thread and no id",
     )
     b.add_argument("--out", required=True, help="where to write the payload JSON")
 
