@@ -142,6 +142,12 @@ A listed package that fails on a finding no branch caused comes off the list on 
 bash scripts/test-version-check.sh
 ```
 
+**The release check's bench**, after any edit to `scripts/release-check.py` or `scripts/version-check.py`, whose version reading it loads:
+
+```bash
+bash scripts/test-release-check.sh
+```
+
 **The action-policy-guru upstream check's bench**, after any edit to `skills/action-policy-guru/scripts/check-upstream.sh`:
 
 ```bash
