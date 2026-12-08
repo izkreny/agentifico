@@ -80,6 +80,8 @@ Stop with `⛔ REFUSED - the thread read is truncated` and name which connection
 | A reaction the protocol reads as the canned question | Answer it in the thread, in the register the protocol names, exactly as though they had typed it |
 | A reaction the protocol gives no meaning | Nothing. It is not a signal and not an unknown to ask about |
 
+Every owner comment in an unresolved thread ends with exactly one agent reply beneath it, unless it only acknowledges an agent reply already above it. To the owner, an unanswered thread and an unread one look the same, so silence cannot tell a decision the agent recorded from one it missed. The exception is the loop guard in the table's acknowledgement row. **An owner comment with an agent reply already beneath it has been answered**, so a later pass over the thread, whether a second `reply` run or the next watch firing, posts nothing new under it.
+
 **Sort threads whose last signal is a comment by what that comment does**, because the right response differs completely:
 
 | The owner's last comment | What it is | What to do |
@@ -87,11 +89,12 @@ Stop with `⛔ REFUSED - the thread read is truncated` and name which connection
 | Asks something | An open question addressed to whoever posted the finding | Answer it in the thread |
 | Challenges the finding | A claim that it is wrong or does not apply | Check the code again, then either concede or show the case that triggers it |
 | Proposes a different fix | An invitation to compare approaches | Say which is better and why; if theirs is, say so plainly |
-| States a decision that closes the thread | Settled; only bookkeeping follows | **Nothing in the thread** - no reply, no argument, no restatement. If the decision settles an entry in the PR body's `## Open questions`, move it to `## Settled` with the decision, question included - a body edit per the body-edit convention in `SKILL.md`, not a commit. Past the cap, the route is *Body caps* in `workflows/plan.md` and none of it happens in this round but the held commit |
+| States a decision that closes the thread | Settled; only bookkeeping follows | **Reply `Understood.`, plus the artifact that carries the decision**, since that is the one fact the owner cannot see from the thread: the `Q{n}` moved to `## Settled`, or, past the cap, the held commit by its subject, committed locally and not yet pushed. No argument, no restatement. If the decision settles an entry in the PR body's `## Open questions`, move it to `## Settled` with the decision, question included - a body edit per the body-edit convention in `SKILL.md`, not a commit. Past the cap, the route is *Body caps* in `workflows/plan.md` and none of it happens in this round but the held commit |
 | **Orders a change** ("OK", "fix it", "drop it", "rewrite it") | Settled, and work follows | Fix it, commit it, reply in the thread naming the commit - **do not push** (Step 4) |
 | **Orders work behind a terminal gate** ("create a ticket for this", "push it", "merge it") | An order this workflow cannot execute from a thread: creation has the confirm-before-create gate of `tracker`, pushing and merging wait on the owner authorising them in the session, which is the protocol's step 7 | Reply naming the gate and the exact command to type in the session - `create ...`, `:rp`, `merge <pr-number>` - and execute nothing |
 | **Refuses a change** ("no", "nay", "skip it") | Settled, no work follows | Acknowledge briefly in the thread - unless there is a strong counter-argument, which is made once - then stop. No fix is made |
-| **Acknowledges an agent reply** ("OK" after "fixed, committed") | Closing the loop | **Nothing. Never reply to an acknowledgement** - the watch is persistent, so an answered "OK" would fire it and the loop would answer itself forever |
+| **Agrees** with what the finding or the plan already says, asks for nothing, and has no agent reply to acknowledge | Settled; nothing follows | Reply `Understood.` and nothing else |
+| **Acknowledges an agent reply** already above it, one written in answer to an earlier comment of theirs ("OK" after "fixed, committed") | Closing the loop | **Nothing.** What loops is a reply to a comment that is itself a response to an agent reply: each answer invites another acknowledgement, and the persistent watch fires on every one. A finding, its fix plan and its fix result answer no owner comment, so a comment beneath one of them falls under another row |
 | Nothing — the owner has not replied | Not a discussion | Leave it alone. `workflows/review.md` owns unanswered findings |
 
 **Skip resolved threads entirely**, and treat `isOutdated` as no signal at all: it only means the line moved when a fix was pushed. An outdated thread with a live question is still a live question.
@@ -107,7 +110,7 @@ gh api --paginate "repos/{owner}/{repo}/issues/<pr-number>/comments" --jq '.[] |
 
 Drop every body that opens with the AI disclaimer - those are this workflow's own posts, the same filter the watch applies. Of what remains, a body that passes *Recognising the owner* is classified by the same table a thread comment is; any other is left alone, per *Reading the threads*.
 
-The differences from threads: there is no resolution state, so "already handled" is read from the record - a body whose ask is answered by a later agent Conversation comment naming it is done; one with no such answer is live, however old it is. And there is no thread to reply into, so an owed answer goes as a Conversation comment (Step 2). An acknowledgement-only body ("Round two", "LGTM so far") gets what an acknowledgement gets: nothing.
+The differences from threads: there is no resolution state, so "already handled" is read from the record - a body whose ask is answered by a later agent Conversation comment naming it is done; one with no such answer is live, however old it is. And there is no thread to reply into, so an owed answer goes as a Conversation comment (Step 2). An acknowledgement-only body ("Round two", "LGTM so far") gets nothing: the reply rule in *Reading the threads* covers threads, and a body is not one.
 
 **If no surface holds an owner request awaiting an answer - no thread reply, no review body, no Conversation comment - say so, print Step 5's list of what others posted, and stop.** There is nothing else to do and nothing to post.
 
@@ -139,6 +142,8 @@ Report to the owner: the review id, that their unsubmitted review is holding the
 **Answer the question that was asked.** Not the adjacent one, not the general principle. If the owner asks whether a null check is reachable, the answer names the caller that reaches it or concedes that none does.
 
 **Concede plainly when they are right.** "You are right, `x` cannot be null here — the guard at line 40 covers it" ends a thread correctly. Hedging to avoid being wrong wastes the exchange and leaves the thread ambiguous.
+
+The reply is the shortest thing that answers the comment, and *Post caps* is its ceiling, never its target. An agreement's whole reply is `Understood.`, and a decision's adds only the artifact that carries it, per the table in Step 1. Nothing restates the comment, re-argues the decision or summarises the plan back at the owner: a reply that does costs them more attention than no reply would.
 
 **One reply per thread per pass.** Threads are read as units, and three replies in a row from the agent make that impossible.
 
@@ -172,6 +177,6 @@ One line per thread touched: the file and line, what the owner asked, and one cl
 
 Then each comment, reaction and review body this round read whose author's login is not the owner's: its author, where it sits, and that it was left unanswered. The line is a record, so naming one again in a later round answers nothing and carries nothing as live.
 
-Then the count of threads left alone, and why - settled, unanswered, or resolved. Then any `## Open questions` entries moved to `## Settled`, since `ready` and `merge` audit that section later and the report is what ties their finding to the round that acted.
+Then the count of threads left alone, and why: the owner has not written in it, their last comment acknowledges an agent reply that already answered them, or it is resolved. Then any `## Open questions` entries moved to `## Settled`, since `ready` and `merge` audit that section later and the report is what ties their finding to the round that acted.
 
 Then the state the round ended in, explicitly: **how many fix commits sit unpushed, waiting for the owner to authorise the push at step 7**, and whether a watch is armed on this PR - a fresh session must be able to tell "fixed and waiting for the word" from "nothing to do".
