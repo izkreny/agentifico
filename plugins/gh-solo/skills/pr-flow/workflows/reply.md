@@ -80,7 +80,9 @@ Stop with `⛔ REFUSED - the thread read is truncated` and name which connection
 | A reaction the protocol reads as the canned question | Answer it in the thread, in the register the protocol names, exactly as though they had typed it |
 | A reaction the protocol gives no meaning | Nothing. It is not a signal and not an unknown to ask about |
 
-Every owner comment in an unresolved thread ends with exactly one agent reply beneath it, save the one the table's acknowledgement row exempts. To the owner, an unanswered thread and an unread one look the same, so silence cannot tell a decision the agent recorded from one it missed. **An owner comment is answered once an agent post beneath it answers it**: a thread reply a reply round posted, its `via` line reading `pr-flow` reply, or, beneath an order, the closing reply naming the commit that order produced. A finding, its fix plan, its fix result and a re-review verdict answer no owner comment, so a question with only those beneath it is still owed its reply. A later pass over the thread, whether a second `reply` run or the next watch firing, posts nothing new under an answered comment.
+Every owner comment in an unresolved thread ends with exactly one agent reply beneath it, save the one the table's acknowledgement row exempts. To the owner, an unanswered thread and an unread one look the same, so silence cannot tell a decision the agent recorded from one it missed.
+
+An owner comment is answered once an agent post beneath it answers it: a thread reply a reply round posted, its `via` line reading `pr-flow` reply, or, beneath an order, the closing reply naming the commit that order produced. A finding, its fix plan, its fix result and a re-review verdict answer no owner comment, so a question with only those beneath it is still owed its reply. A later pass over the thread, whether a second `reply` run or the next watch firing, posts nothing new under an answered comment.
 
 **Sort threads whose last signal is a comment by what that comment does**, because the right response differs completely:
 
