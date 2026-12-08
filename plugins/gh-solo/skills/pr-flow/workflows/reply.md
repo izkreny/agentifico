@@ -80,7 +80,7 @@ Stop with `⛔ REFUSED - the thread read is truncated` and name which connection
 | A reaction the protocol reads as the canned question | Answer it in the thread, in the register the protocol names, exactly as though they had typed it |
 | A reaction the protocol gives no meaning | Nothing. It is not a signal and not an unknown to ask about |
 
-Every owner comment in an unresolved thread ends with exactly one agent reply beneath it, unless it only acknowledges an agent reply already above it. To the owner, an unanswered thread and an unread one look the same, so silence cannot tell a decision the agent recorded from one it missed. The exception is the loop guard in the table's acknowledgement row. **An owner comment with an agent reply already beneath it has been answered**, so a later pass over the thread, whether a second `reply` run or the next watch firing, posts nothing new under it.
+Every owner comment in an unresolved thread ends with exactly one agent reply beneath it, save the one the table's acknowledgement row exempts. To the owner, an unanswered thread and an unread one look the same, so silence cannot tell a decision the agent recorded from one it missed. **An owner comment with an agent reply already beneath it has been answered**, so a later pass over the thread, whether a second `reply` run or the next watch firing, posts nothing new under it.
 
 **Sort threads whose last signal is a comment by what that comment does**, because the right response differs completely:
 
