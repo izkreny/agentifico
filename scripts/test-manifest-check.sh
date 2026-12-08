@@ -7,6 +7,9 @@
 # six, which is the drift this check was written for. The rest are synthetic, for shapes
 # the history has not produced yet - a second plugin above all, since the check exists to
 # be plugin-name agnostic and one plugin cannot demonstrate that.
+#
+# The first case carries its two files verbatim rather than reading them with git, because
+# c065668 is on no branch and no tag, so no clone of this repository has it.
 set -euo pipefail
 
 CHECK="$(cd "$(dirname "$0")" && pwd)/manifest-check.py"
@@ -62,8 +65,47 @@ echo "manifest-check bench"
 # 1. The real drift, replayed from this repository's own history.
 REAL="$WORK/real"
 mkdir -p "$REAL/.claude-plugin" "$REAL/plugins/gh-solo/.claude-plugin"
-git -C "$HERE" show c065668:.claude-plugin/marketplace.json > "$REAL/.claude-plugin/marketplace.json"
-git -C "$HERE" show c065668:plugins/gh-solo/.claude-plugin/plugin.json > "$REAL/plugins/gh-solo/.claude-plugin/plugin.json"
+cat > "$REAL/.claude-plugin/marketplace.json" <<'JSON'
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "agentifico",
+  "description": "AI agent skills, instructions and gotchas.",
+  "owner": {
+    "name": "izkreny",
+    "url": "https://github.com/izkreny"
+  },
+  "plugins": [
+    {
+      "name": "gh-solo",
+      "source": "./plugins/gh-solo",
+      "description": "The solo maintainer's GitHub loop: an issue tracker, plan-first pull requests, in-session implementation, review rounds judged by a fresh-context reviewer, and gated squash merges, all through the gh CLI.",
+      "category": "development",
+      "tags": ["github", "pull-requests", "code-review", "issue-tracker", "solo-developer"]
+    }
+  ]
+}
+JSON
+cat > "$REAL/plugins/gh-solo/.claude-plugin/plugin.json" <<'JSON'
+{
+  "name": "gh-solo",
+  "version": "3.3.0",
+  "description": "The solo maintainer's GitHub loop: an issue tracker, plan-first pull requests, in-session implementation, review rounds judged by a fresh-context reviewer, and gated squash merges, all through the gh CLI.",
+  "author": {
+    "name": "izkreny",
+    "url": "https://github.com/izkreny"
+  },
+  "repository": "https://github.com/izkreny/agentifico",
+  "license": "MIT",
+  "keywords": [
+    "github",
+    "pull-requests",
+    "code-review",
+    "issue-tracker",
+    "solo-developer",
+    "gh-cli"
+  ]
+}
+JSON
 expect 1 "$REAL" "c065668: tags and keywords had drifted by gh-cli"
 
 # 2. This repository as it stands must be clean, or the bench is testing nothing useful.
