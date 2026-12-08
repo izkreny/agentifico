@@ -179,6 +179,6 @@ One line per thread touched: the file and line, what the owner asked, and one cl
 
 Then each comment, reaction and review body this round read whose author's login is not the owner's: its author, where it sits, and that it was left unanswered. The line is a record, so naming one again in a later round answers nothing and carries nothing as live.
 
-Then the count of threads left alone, and why: the owner has not written in it, or it is resolved. A thread whose last owner comment acknowledges an agent reply is counted with the threads answered, since that reply is its answer. Then any `## Open questions` entries moved to `## Settled`, since `ready` and `merge` audit that section later and the report is what ties their finding to the round that acted.
+Then the count of threads left alone, and why: the owner has not written in it, or it is resolved. Then, as a count of its own, the threads whose last owner comment acknowledges an agent reply: the reply they acknowledge is their answer, so this round posted nothing in them and none is left alone. Then any `## Open questions` entries moved to `## Settled`, since `ready` and `merge` audit that section later and the report is what ties their finding to the round that acted.
 
 Then the state the round ended in, explicitly: **how many fix commits sit unpushed, waiting for the owner to authorise the push at step 7**, and whether a watch is armed on this PR - a fresh session must be able to tell "fixed and waiting for the word" from "nothing to do".
