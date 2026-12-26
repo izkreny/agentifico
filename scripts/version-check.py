@@ -20,7 +20,9 @@ plugin, whose own scripts are generic because they ship to other trees.
 It reads the paths a range touches, never an issue's package label: the label is
 a claim about a change and the diff is the change.
 
-A package moved to a new directory is compared with its manifest at the old path.
+A package moved to a new directory is compared with its manifest at the old path,
+where git pairs at least one of its files with one there. A move that rewrites
+every file reads as a new package, and passes with its version unmoved.
 
 A range whose base is an `origin` ref needs the network: a ref that lags the
 remote puts the trunk's own bumps inside the range, where they satisfy the check,
