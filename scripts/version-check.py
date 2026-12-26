@@ -20,6 +20,12 @@ plugin, whose own scripts are generic because they ship to other trees.
 It reads the paths a range touches, never an issue's package label: the label is
 a claim about a change and the diff is the change.
 
+A package moved to a new directory is compared with its manifest at the old path.
+
+A range whose base is an `origin` ref needs the network: a ref that lags the
+remote puts the trunk's own bumps inside the range, where they satisfy the check,
+so one that differs from `git ls-remote` is an error rather than a verdict.
+
 It tests that a version increased. Which part increased follows from the commit
 type - `feat` a minor, `fix` a patch - and that is prose for a reader, since one
 branch can carry several types and the trunk's type does not exist until the
@@ -35,8 +41,10 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 
 DEFAULT_RANGE = "origin/main...HEAD"
+TRACKING = "refs/remotes/origin/"
 
 PLUGIN_MANIFEST = "plugins/{name}/.claude-plugin/plugin.json"
 SKILL_MANIFEST = "skills/{name}/SKILL.md"
@@ -49,7 +57,8 @@ class GitError(Exception):
 
 
 def git(*args: str) -> str:
-    proc = subprocess.run(("git",) + args, capture_output=True, text=True)
+    # WHY: `-z` hands over a filename's raw bytes, which need not be UTF-8.
+    proc = subprocess.run(("git",) + args, capture_output=True, text=True, errors="surrogateescape")
     if proc.returncode != 0:
         raise GitError(proc.stderr.strip() or f"git {' '.join(args)} failed")
     return proc.stdout
@@ -61,13 +70,30 @@ def git_show(rev: str, path: str) -> str | None:
     return proc.stdout if proc.returncode == 0 else None
 
 
+def refuse_stale(base: str) -> None:
+    """Raise where the base is an `origin` ref that is not what the remote holds."""
+    ref = git("rev-parse", "--verify", "--symbolic-full-name", base).strip()
+    if not ref.startswith(TRACKING):
+        return
+    branch = ref.removeprefix(TRACKING)
+    ours = git("rev-parse", ref).strip()
+    # WHY: the short name would match every branch ending in it, `a/main` for `main`.
+    listed = git("ls-remote", "origin", f"refs/heads/{branch}").split()
+    if not listed:
+        raise GitError(f"origin has no branch {branch}, though {base} is at {ours} here")
+    if listed[0] != ours:
+        raise GitError(f"{base} is at {ours} here and at {listed[0]} on the remote, so run git fetch origin first")
+
+
 def split_range(spec: str) -> tuple[str, str]:
     if "..." in spec:
         base, head = spec.split("...", 1)
-        head = head or "HEAD"
-        return git("merge-base", base or "HEAD", head).strip(), head
+        base, head = base or "HEAD", head or "HEAD"
+        refuse_stale(base)
+        return git("merge-base", base, head).strip(), head
     if ".." in spec:
         base, head = spec.split("..", 1)
+        refuse_stale(base)
         return base, head or "HEAD"
     return f"{spec}^", spec
 
@@ -81,6 +107,36 @@ def package_of(path: str) -> tuple[str, str] | None:
         return PLUGIN_MANIFEST.format(name=parts[1]), f"plugins/{parts[1]}"
     if parts[0] == "skills":
         return SKILL_MANIFEST.format(name=parts[1]), f"skills/{parts[1]}"
+    return None
+
+
+def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
+    """Every changed file as (old path, new path), which differ only for a rename."""
+    fields = iter(git("diff", "-z", "--name-status", "-M", base, head).split("\0")[:-1])
+    pairs = []
+    for status in fields:
+        old = next(fields)
+        pairs.append((old, next(fields) if status.startswith("R") else old))
+    return pairs
+
+
+def has_files(rev: str, label: str) -> bool:
+    return bool(git("ls-tree", "-r", "--name-only", rev, "--", f"{label}/").strip())
+
+
+def moved_from(label: str, pairs: list[tuple[str, str]], head: str) -> tuple[str, str] | None:
+    """The package this one was moved from, as `package_of` gives it, or None.
+
+    A package with files left at the head gave some away rather than moved.
+    """
+    sources: Counter[tuple[str, str]] = Counter()
+    for old, new in pairs:
+        source, target = package_of(old), package_of(new)
+        if source and target and target[1] == label and source[1] != label:
+            sources[source] += 1
+    for source, _ in sources.most_common():
+        if not has_files(head, source[1]):
+            return source
     return None
 
 
@@ -127,12 +183,13 @@ def aligned(left: tuple[int, ...], right: tuple[int, ...]) -> tuple[tuple[int, .
 
 
 def problems(base: str, head: str) -> tuple[list[str], int]:
-    changed = git("diff", "--name-only", base, head).splitlines()
+    pairs = changed_paths(base, head)
     packages: dict[str, str] = {}
-    for path in changed:
-        owner = package_of(path)
-        if owner:
-            packages[owner[1]] = owner[0]
+    for pair in pairs:
+        for path in pair:
+            owner = package_of(path)
+            if owner:
+                packages[owner[1]] = owner[0]
 
     found = []
     for label in sorted(packages):
@@ -141,7 +198,7 @@ def problems(base: str, head: str) -> tuple[list[str], int]:
         if at_head is None:
             # A retirement is the whole package gone, not its manifest gone: files left
             # behind mean a package that still ships with no version to compare.
-            if git("ls-tree", "-r", "--name-only", head, "--", f"{label}/").strip():
+            if has_files(head, label):
                 found.append(f"{label}: changed, and carries no {manifest}")
             continue
         declared = declared_version(manifest, at_head)
@@ -153,23 +210,28 @@ def problems(base: str, head: str) -> tuple[list[str], int]:
         if new is None:
             found.append(f"{label}: {manifest} declares an unreadable version, {declared!r}")
             continue
-        was = git_show(base, manifest)
+        was, was_in, change = git_show(base, manifest), manifest, "changed"
+        if was is None:
+            source = moved_from(label, pairs, head)
+            if source:
+                was_in = source[0]
+                was, change = git_show(base, was_in), f"moved from {source[1]}"
         old = ABSENT
         if was is not None:
-            previous = declared_version(manifest, was)
+            previous = declared_version(was_in, was)
             old = parse(previous) if previous else ABSENT
             if old is None:
                 old = ABSENT
         new_parts, old_parts = aligned(new, old)
         if new_parts < old_parts:
             found.append(
-                f"{label}: changed, and its version went back from "
+                f"{label}: {change}, and its version went back from "
                 f"{'.'.join(str(part) for part in old)} to {declared} "
                 f"({manifest} moves forward when the package changes)"
             )
         elif new_parts == old_parts:
             found.append(
-                f"{label}: changed, and its version stayed at {declared} "
+                f"{label}: {change}, and its version stayed at {declared} "
                 f"({manifest} moves when the package does)"
             )
     return found, len(packages)
