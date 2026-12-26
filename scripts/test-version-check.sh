@@ -321,6 +321,7 @@ expect 0 "$SYNTH" "$MERGED" 'a package moved with its version and its manifest r
 expect 0 "$SYNTH" "$OUTNUMBERED_MOVED" 'a package moved with its version, most files coming from a second at a higher version'
 expect 0 "$SYNTH" "$DONATED_STUCK..$DONATED_MOVED" 'the version moved after a file left the package'
 expect 0 "$SYNTH" "$BEFORE_MOVE..$DONATED_MOVED" 'a new package holding a file from one that is still there'
+expect 0 "$SYNTH/skills" "$BEFORE_MOVE..$DONATED_MOVED" 'the same new package, checked from a subdirectory'
 expect 0 "$SYNTH" "origin/trunk...$SIDE_MOVED" 'a current origin base, the version moved'
 
 fgit fetch -q origin

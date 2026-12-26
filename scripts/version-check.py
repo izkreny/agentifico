@@ -121,7 +121,7 @@ def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
 
 
 def has_files(rev: str, label: str) -> bool:
-    return bool(git("ls-tree", "-r", "--name-only", rev, "--", f"{label}/").strip())
+    return bool(git("ls-tree", "--full-tree", "-r", "--name-only", rev, "--", f"{label}/").strip())
 
 
 def moved_from(manifest: str, label: str, pairs: list[tuple[str, str]], head: str) -> tuple[str, str] | None:
