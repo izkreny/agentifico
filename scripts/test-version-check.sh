@@ -217,13 +217,43 @@ fgit add .
 fgit commit -qm 'move the skill into a plugin without moving its version'
 SKILL_TO_PLUGIN="$(fgit rev-parse HEAD)"
 
+# A fold where git cannot pair the rewritten manifest, so the file count decides.
 fgit checkout -q -b moves-merged "$BEFORE_MOVE"
-skill 1.0.2 'body'
+skill 1.0.2 "$(seq 1 60 | sed 's/^/rewritten /')"
 fgit mv skills/thing skills/renamed
 fgit mv skills/other/references/other.md skills/renamed/references/other.md
 fgit rm -q -r skills/other
 fgit commit -qam 'move the package and its version, and fold the second one into it'
 MERGED="$(fgit rev-parse HEAD)"
+
+# The same fold with the second package giving most of the files, so only the paired
+# manifest says which package moved.
+fgit checkout -q -b outnumbered "$BEFORE_MOVE"
+for part in 1 2 3 4; do
+  seq 1 40 | sed "s/^/other, part $part, line /" > "$SYNTH/skills/other/references/part$part.md"
+done
+other 0.5.0 'body'
+fgit add .
+fgit commit -qm 'give the second package more files and a lower version than the first'
+fgit mv skills/thing skills/renamed
+for part in 1 2 3 4; do
+  fgit mv "skills/other/references/part$part.md" "skills/renamed/references/part$part.md"
+done
+fgit rm -q -r skills/other
+fgit commit -qm 'fold the larger package into the moved one without moving its version'
+OUTNUMBERED_STUCK="$(fgit rev-parse HEAD)"
+
+fgit checkout -q -b outnumbered-moved "$OUTNUMBERED_STUCK~"
+other 5.0.0 'body'
+fgit commit -qam 'give the second package a higher version than the first'
+skill 1.0.2 'body'
+fgit mv skills/thing skills/renamed
+for part in 1 2 3 4; do
+  fgit mv "skills/other/references/part$part.md" "skills/renamed/references/part$part.md"
+done
+fgit rm -q -r skills/other
+fgit commit -qam 'fold the larger package into the moved one and move its version'
+OUTNUMBERED_MOVED="$(fgit rev-parse HEAD)"
 
 fgit checkout -q -b donation "$BEFORE_MOVE"
 mkdir -p "$SYNTH/skills/fresh"
@@ -263,6 +293,7 @@ expect 1 "$SYNTH" "$QUOTED_STUCK" 'a file with a quoted name, the version standi
 expect 1 "$SYNTH" "$UNDECODABLE" 'a file whose name is not UTF-8, the version standing still' 'skills/thing: .*stayed at 1.0.1'
 expect 1 "$SYNTH" "$RENAMED_STUCK" 'a package moved with its version standing still' 'skills/renamed: moved from skills/thing.*stayed at 1.0.1'
 expect 1 "$SYNTH" "$RENAMED_REWRITTEN" 'a package moved with its manifest rewritten, the version standing still' 'skills/renamed: moved from skills/thing.*stayed at 1.0.1'
+expect 1 "$SYNTH" "$OUTNUMBERED_STUCK" 'a package moved with its version standing still, most files coming from a second at a lower version' 'skills/renamed: moved from skills/thing.*stayed at 1.0.1'
 expect 1 "$SYNTH" "$SKILL_TO_PLUGIN" 'a skill moved into a plugin with its version standing still' 'plugins/thing: moved from skills/thing.*stayed at 1.0.1'
 expect 1 "$SYNTH" "$DONATED_STUCK" 'a file moved out of a package whose version stands still' 'skills/thing: .*stayed at 1.0.1'
 expect 1 "$SYNTH" "origin/trunk...stack-upper" 'a current origin base, the version standing still' 'stayed at 1.0.1'
@@ -286,7 +317,8 @@ expect 0 "$SYNTH" "main...$SIDE_MOVED" 'the three-dot form over a moved version'
 expect 0 "$SYNTH" "main...$STACK_UPPER" 'an upper stack branch against the trunk, which the lower bump satisfies'
 expect 0 "$SYNTH" "$QUOTED_MOVED" 'a file with a quoted name, the version moved'
 expect 0 "$SYNTH" "$RENAMED_MOVED" 'a package moved with its version moved'
-expect 0 "$SYNTH" "$MERGED" 'a package moved with its version, taking one file from a second at a higher version'
+expect 0 "$SYNTH" "$MERGED" 'a package moved with its version and its manifest rewritten, taking one file from a second at a higher version'
+expect 0 "$SYNTH" "$OUTNUMBERED_MOVED" 'a package moved with its version, most files coming from a second at a higher version'
 expect 0 "$SYNTH" "$DONATED_STUCK..$DONATED_MOVED" 'the version moved after a file left the package'
 expect 0 "$SYNTH" "$BEFORE_MOVE..$DONATED_MOVED" 'a new package holding a file from one that is still there'
 expect 0 "$SYNTH" "origin/trunk...$SIDE_MOVED" 'a current origin base, the version moved'

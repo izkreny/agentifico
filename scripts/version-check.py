@@ -124,17 +124,19 @@ def has_files(rev: str, label: str) -> bool:
     return bool(git("ls-tree", "-r", "--name-only", rev, "--", f"{label}/").strip())
 
 
-def moved_from(label: str, pairs: list[tuple[str, str]], head: str) -> tuple[str, str] | None:
+def moved_from(manifest: str, label: str, pairs: list[tuple[str, str]], head: str) -> tuple[str, str] | None:
     """The package this one was moved from, as `package_of` gives it, or None.
 
-    A package with files left at the head gave some away rather than moved.
+    A package with files left at the head gave some away rather than moved. Among the
+    rest, the one whose manifest became this one's comes before the one that gave most.
     """
     sources: Counter[tuple[str, str]] = Counter()
     for old, new in pairs:
         source, target = package_of(old), package_of(new)
         if source and target and target[1] == label and source[1] != label:
             sources[source] += 1
-    for source, _ in sources.most_common():
+    ranked = sorted(sources, key=lambda source: ((source[0], manifest) in pairs, sources[source]), reverse=True)
+    for source in ranked:
         if not has_files(head, source[1]):
             return source
     return None
@@ -212,7 +214,7 @@ def problems(base: str, head: str) -> tuple[list[str], int]:
             continue
         was, was_in, change = git_show(base, manifest), manifest, "changed"
         if was is None:
-            source = moved_from(label, pairs, head)
+            source = moved_from(manifest, label, pairs, head)
             if source:
                 was_in = source[0]
                 was, change = git_show(base, was_in), f"moved from {source[1]}"
